@@ -127,6 +127,7 @@ struct SettingsView: View {
                 Text("Encrypted on this phone before it leaves. Offerlane's servers can't read it.")
             }
             .disabled(model.busy)
+            NotificationsSection()
             Section { Text(Brand.tagline).foregroundStyle(DS.Palette.textSecondary) }
         }
         .navigationTitle("Settings")
@@ -169,5 +170,29 @@ struct SettingsView: View {
     static func when(_ iso: String) -> String {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f.date(from: iso).map { $0.formatted(date: .abbreviated, time: .shortened) } ?? iso
+    }
+}
+
+/// Reminders for quiet roles and new matches. Asked for here, never at first launch.
+struct NotificationsSection: View {
+    @Environment(PhoneModel.self) private var model
+    @State private var allowed: Bool?
+
+    var body: some View {
+        Section {
+            switch allowed {
+            case .some(true):
+                Text("On. You get a reminder when an application goes \(PipelineHints.staleDays) days without a reply, and a note when new matches turn up.")
+                    .accessibilityIdentifier("notify.on")
+            case .some(false):
+                Text("Get a reminder when an application goes quiet, and a note when new matches turn up. Notifications never name the company.")
+                Button("Turn On Notifications") {
+                    Task { allowed = await Reminders.requestPermission(); await Reminders.refresh(model) }
+                }.accessibilityIdentifier("notify.enable")
+            case .none:
+                ProgressView()
+            }
+        } header: { Text("Notifications") }
+        .task { allowed = await Reminders.allowed() }
     }
 }

@@ -56,6 +56,15 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(Dates.today(quiet), "2026-11-24")
     }
 
+    func testRemindersAreFutureQuietDatesSoonestFirst() throws {
+        func rec(_ status: String, _ updated: String) -> [String: Any] { ["job": ["id": "x"], "status": status, "updated": updated] }
+        local.values["applications"] = ["late": rec("applied", "2026-11-14T09:00:00.000Z"), "soon": rec("acknowledged", "2026-11-05T09:00:00.000Z"),
+                                        "past": rec("applied", "2026-10-01T09:00:00.000Z"), "draft": rec("tailoring", "2026-11-14T09:00:00.000Z")]
+        let r = try c.reminders(now: now)
+        XCTAssertEqual(r.map(\.job.id), ["soon", "late"], "already quiet or not waiting on the employer: no reminder")
+        XCTAssertEqual(try c.reminders(now: now, limit: 1).map(\.job.id), ["soon"])
+    }
+
     func testNewMatchesAreUnseenAndGoodEnough() throws {
         let ranked = try c.rank([job("a", "Accountant"), job("b", "Product Designer", "figma")], now: now)
         XCTAssertEqual(Companion.newMatches(ranked, seen: []).map(\.job.id), ["b"])

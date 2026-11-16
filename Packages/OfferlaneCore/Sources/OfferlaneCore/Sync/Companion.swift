@@ -82,6 +82,13 @@ public struct Companion: Sendable {
         return cal.date(byAdding: DateComponents(day: PipelineHints.staleDays, hour: 10), to: day) ?? day
     }
 
+    /// Local reminders to schedule: roles waiting on the employer that go quiet later, soonest first. Roles already quiet are
+    /// flagged in Pipeline instead (no burst of notifications), and `limit` stays well under iOS's 64 pending requests.
+    public func reminders(now: Date = Date(), limit: Int = 20) throws -> [(job: Job, at: Date)] {
+        Array(try saved().values.filter { [.applied, .acknowledged].contains($0.status) }.map { ($0, Self.quietDate($0)) }
+            .filter { $0.1 > now }.sorted { $0.1 < $1.1 }.prefix(limit)).map { (job: $0.0, at: $0.1) }
+    }
+
     /// Matches worth a notification: good enough and not announced before.
     public static func newMatches(_ ranked: [Match], seen: Set<String>) -> [Match] {
         ranked.filter { $0.score >= notifyScore && !seen.contains($0.id) }

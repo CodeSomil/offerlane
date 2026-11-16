@@ -87,6 +87,7 @@ final class PhoneModel {
             notice = r.pulled + r.pushed == 0 ? "Everything is already in sync." : "Synced: \(r.pulled) updated here, \(r.pushed) sent."
         }
         reload()
+        await Reminders.refresh(self)
         await check()
     }
     func turnOff() async {
@@ -101,7 +102,9 @@ final class PhoneModel {
         guard let s = session else { error = "Sign in (Settings) to search Offerlane's job index."; return }
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
+        UserDefaults.standard.set(q, forKey: Reminders.queryKey)  // the background refresh searches the same title
         await run { matches = try companion.rank(try await backend.search(q, s)) }
+        Reminders.markSeen(matches.map(\.id))
     }
 
     /// Approve or decline, then send it (when sync is on) so the Mac and the web pick it up.
@@ -112,6 +115,7 @@ final class PhoneModel {
         } catch { self.error = error.plainMessage; return }
         matches.removeAll { $0.id == m.id }
         reload()
+        await Reminders.refresh(self)
         if case .ready = phase { await syncNow() }
     }
 

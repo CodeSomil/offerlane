@@ -5,12 +5,15 @@ import SwiftUI
 @main
 struct OfferlanePhoneApp: App {
     @State private var model = PhoneModel.make()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootTabs().environment(model)
-                .task { await model.check() }
+                .task { await model.check(); await Reminders.refresh(model) }
         }
+        .onChange(of: scenePhase) { _, p in if p == .background { Reminders.scheduleBackgroundRefresh() } }
+        .backgroundTask(.appRefresh(Reminders.refreshTask)) { await Reminders.backgroundRefresh(model) }
     }
 }
 
