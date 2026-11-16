@@ -18,7 +18,7 @@ public struct Adzuna: JobSource {
     /// Adzuna's countries and their own sites, shared with libs/core (adzuna.ts); only these sites may become an attribution link.
     static let table: [(code: String, site: String)] = {
         struct Row: Decodable { let code, site: String }
-        guard let url = Bundle.module.url(forResource: "Resources/adzuna_countries", withExtension: "json"),
+        guard let url = Bundle.module.url(forResource: "adzuna_countries", withExtension: "json"),
               let d = try? Data(contentsOf: url), let rows = try? JSONDecoder().decode([Row].self, from: d) else { return [] }
         return rows.map { ($0.code, $0.site) }
     }()

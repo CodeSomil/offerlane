@@ -24,7 +24,7 @@ public struct SkillLexicon: Sendable {
 
     public static let bundled: SkillLexicon = {
         struct File: Decodable { var skills: [Entry] }
-        guard let url = Bundle.module.url(forResource: "Resources/skills", withExtension: "json"),
+        guard let url = Bundle.module.url(forResource: "skills", withExtension: "json"),
               let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(File.self, from: d) else { return SkillLexicon([]) }
         return SkillLexicon(f.skills)
     }()

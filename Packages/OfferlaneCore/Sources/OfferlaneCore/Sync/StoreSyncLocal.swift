@@ -140,7 +140,7 @@ public final class StoreSyncLocal: SyncLocal, @unchecked Sendable {  // only a `
 
     // MARK: helpers
 
-    static func json<T: Encodable>(_ v: T) -> Any? { (try? JSONCoding.encoder.encode(v)).flatMap { try? JSONSerialization.jsonObject(with: $0) } }
+    public static func json<T: Encodable>(_ v: T) -> Any? { (try? JSONCoding.encoder.encode(v)).flatMap { try? JSONSerialization.jsonObject(with: $0) } }
     static func decode<T: Decodable>(_ v: Any?) -> T? {
         guard let v, !(v is NSNull), let d = try? JSONSerialization.data(withJSONObject: v) else { return nil }
         return try? JSONCoding.decoder.decode(T.self, from: d)

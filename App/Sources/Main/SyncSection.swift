@@ -3,21 +3,6 @@ import OfferlaneAPI
 import OfferlaneCore
 import SwiftUI
 
-/// The sync engine's wire, on the generated API client.
-struct HTTPSyncRemote: SyncRemote {
-    let http: SyncHTTP
-    func me() async throws -> String { try await http.me() }
-    func get(_ kind: String) async throws -> SyncBlob? {
-        try await http.get(kind).map { SyncBlob(version: $0.version, keyId: $0.keyId, ciphertext: $0.ciphertext) }
-    }
-    func put(_ kind: String, expected: Int?, keyId: String, ciphertext: Data) async throws -> SyncPut {
-        switch try await http.put(kind, expected: expected, keyId: keyId, ciphertext: ciphertext) {
-        case .ok(let v): .ok(version: v)
-        case .conflict: .conflict
-        }
-    }
-}
-
 /// Sync on the Mac (v4 P4.4): sign in to the Offerlane cloud, set up or unlock the account key, Sync now.
 /// The server only ever gets ciphertext (docs/v4/SYNC_CRYPTO.md); signed out, nothing leaves this Mac.
 @MainActor @Observable

@@ -26,6 +26,7 @@ public struct CloudConfig: Sendable, Equatable {
 /// The bearer the API takes: the ID token (the API's OIDC_AUDIENCE is our client id), as on the web (apps/web/src/auth.ts).
 public struct CloudSession: Codable, Sendable, Equatable {
     public var token: String, sub: String, expires: Date
+    public init(token: String, sub: String, expires: Date) { self.token = token; self.sub = sub; self.expires = expires }
     public var isValid: Bool { expires > Date().addingTimeInterval(60) }
 }
 

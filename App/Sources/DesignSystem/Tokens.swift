@@ -1,5 +1,11 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+typealias PlatformColor = NSColor
+#else
+import UIKit  // the iOS companion (v4 P4.5) shares these tokens
+typealias PlatformColor = UIColor
+#endif
 
 /// Offerlane design tokens. Colours come from `Branding/offerlane-icon.svg`
 /// (blue #1D4ED8 → indigo #3730A3 → night #1E1B4B, lane dashes #4F46E5, the offer #34D399).
@@ -37,7 +43,11 @@ enum DS {
         /// Soft specular edge on glass (top-left highlight).
         static let glassEdge = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, alpha: 0.55)
         // END GENERATED palette
+        #if os(macOS)
         static let canvas = Color(nsColor: .windowBackgroundColor)
+        #else
+        static let canvas = Color(uiColor: .systemBackground)
+        #endif
         static let textPrimary = Color.primary
     }
 
@@ -78,16 +88,25 @@ enum DS {
         static let gentle = Animation.spring(response: 0.25, dampingFraction: 0.8)
         /// Backdrop drift period (seconds); frozen under Reduce Motion.
         static let drift: Double = 40
+        #if os(macOS)
         static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        #else
+        // Only views read it (main thread); UIKit marks the flag main-actor.
+        static var reduced: Bool { MainActor.assumeIsolated { UIAccessibility.isReduceMotionEnabled } }
+        #endif
         /// The animation to use, honouring Reduce Motion.
         static func pick(_ a: Animation) -> Animation { reduced ? .easeInOut(duration: 0.12) : a }
     }
 
     private static func dynamic(light: UInt32, dark: UInt32, alpha: CGFloat = 1) -> Color {
+        #if os(macOS)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             return NSColor(hex: isDark ? dark : light, alpha: alpha)
         })
+        #else
+        Color(uiColor: UIColor { t in UIColor(hex: t.userInterfaceStyle == .dark ? dark : light, alpha: alpha) })
+        #endif
     }
 }
 
@@ -97,9 +116,14 @@ extension Color {
     }
 }
 
-extension NSColor {
+extension PlatformColor {
     convenience init(hex: UInt32, alpha: CGFloat = 1) {
-        self.init(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+        let c = (CGFloat((hex >> 16) & 0xFF) / 255, CGFloat((hex >> 8) & 0xFF) / 255, CGFloat(hex & 0xFF) / 255)
+        #if os(macOS)
+        self.init(srgbRed: c.0, green: c.1, blue: c.2, alpha: alpha)
+        #else
+        self.init(red: c.0, green: c.1, blue: c.2, alpha: alpha)  // UIKit's components are sRGB
+        #endif
     }
 }
 

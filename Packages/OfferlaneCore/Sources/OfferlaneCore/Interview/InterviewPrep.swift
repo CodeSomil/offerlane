@@ -46,7 +46,7 @@ public struct InterviewPrepState: Codable, Hashable, Sendable {
 public enum InterviewPrep {
     struct Bank: Decodable { var behavioral: [String]; var tracks: [String: [String]] }
     static let bank: Bank = {
-        guard let url = Bundle.module.url(forResource: "Resources/interview_questions", withExtension: "json"),
+        guard let url = Bundle.module.url(forResource: "interview_questions", withExtension: "json"),
               let d = try? Data(contentsOf: url), let b = try? JSONDecoder().decode(Bank.self, from: d) else { return Bank(behavioral: [], tracks: [:]) }
         return b
     }()

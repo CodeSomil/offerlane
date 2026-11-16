@@ -32,7 +32,7 @@ public struct CareerMap: Codable, Hashable, Sendable {
 public enum CareerPaths {
     public static let bundled: [CareerTrack] = {
         struct File: Decodable { var tracks: [CareerTrack] }
-        guard let url = Bundle.module.url(forResource: "Resources/career_paths", withExtension: "json"),
+        guard let url = Bundle.module.url(forResource: "career_paths", withExtension: "json"),
               let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(File.self, from: d) else { return [] }
         return f.tracks
     }()

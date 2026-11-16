@@ -26,7 +26,7 @@ public struct CatalogItem: Codable, Hashable, Sendable, Identifiable {
 public enum LearningCatalog {
     public static let bundled: [CatalogItem] = {
         struct File: Decodable { var items: [CatalogItem] }
-        guard let url = Bundle.module.url(forResource: "Resources/learning_catalog", withExtension: "json"),
+        guard let url = Bundle.module.url(forResource: "learning_catalog", withExtension: "json"),
               let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(File.self, from: d) else { return [] }
         return f.items
     }()

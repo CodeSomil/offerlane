@@ -32,7 +32,7 @@ public enum Careers {
 
     /// Verified public Workday career sites, bundled with the app.
     public static let workdayTenants: [String: String] = {
-        guard let url = Bundle.module.url(forResource: "Resources/workday_tenants", withExtension: "json"),
+        guard let url = Bundle.module.url(forResource: "workday_tenants", withExtension: "json"),
               let d = try? Data(contentsOf: url), let m = try? JSONDecoder().decode([String: String].self, from: d) else { return [:] }
         return Dictionary(uniqueKeysWithValues: m.map { ($0.key.lowercased(), $0.value) })
     }()

@@ -82,7 +82,7 @@ public struct ProviderSpec: Codable, Sendable, Equatable {
 
 /// The bundled AI provider registry (Resources/providers.json); facts and sources are in docs/PROVIDERS.md.
 public enum ProviderRegistry {
-    public static var bundledURL: URL? { Bundle.module.url(forResource: "Resources/providers", withExtension: "json") }
+    public static var bundledURL: URL? { Bundle.module.url(forResource: "providers", withExtension: "json") }
 
     private struct File: Decodable { var version: Int; var providers: [ProviderSpec] }
 

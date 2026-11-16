@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.somilmanke
   deploymentTarget:
     macOS: "14.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 settings:
   configs:
@@ -54,6 +55,7 @@ targets:
     platform: macOS
     sources:
       - App/Sources
+      - App/Shared
       - path: App/Resources
         excludes: ["SelfTest/**"]
       - path: App/Resources/SelfTest
@@ -121,6 +123,41 @@ targets:
         TEST_TARGET_NAME: Offerlane
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.somilmanke.OfferlaneUITests
+  # iOS companion (v4 P4.5): sign-in, sync pull, Today triage, quiet-role reminders. Simulator only until the Developer ID.
+  OfferlanePhone:
+    type: application
+    platform: iOS
+    sources:
+      - iOS/Sources
+      - App/Shared
+      - App/Sources/DesignSystem/Tokens.swift
+      - App/Sources/DesignSystem/Brand.swift
+      - App/Resources/Assets.xcassets
+    dependencies:
+      - package: OfferlaneCore
+      - package: OfferlaneAPI
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: Offerlane
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # The dev stack is http on loopback (CloudConfig.allowed rejects any other cleartext origin).
+        NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.somilmanke.Offerlane.phone.refresh]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.somilmanke.Offerlane.phone
+        PRODUCT_NAME: OfferlanePhone
+        # SHORTCUT: no iOS app icon yet (the Mac icon has transparent corners; iOS needs a full-bleed 1024 square). Add one before TestFlight.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        TARGETED_DEVICE_FAMILY: "1"
+        SDKROOT: iphoneos
+        SUPPORTED_PLATFORMS: "iphonesimulator iphoneos"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
 schemes:
   Offerlane:
     build:
@@ -128,3 +165,7 @@ schemes:
         Offerlane: all
     test:
       targets: [OfferlaneUITests]
+  OfferlanePhone:
+    build:
+      targets:
+        OfferlanePhone: all

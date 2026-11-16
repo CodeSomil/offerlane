@@ -15,7 +15,7 @@ let package = Package(
         .target(name: "OfferlaneCore", dependencies: [
             .product(name: "GRDB", package: "GRDB-SQLCipher"),
             .product(name: "ZIPFoundation", package: "ZIPFoundation"),
-        ], resources: [.copy("Resources")]),
+        ], resources: [.process("Resources")]),  // flat: an iOS bundle may not hold a folder named Resources
         .executableTarget(name: "offerlane-modelcheck", dependencies: ["OfferlaneCore"]),
         .executableTarget(name: "offerlane-mcp", dependencies: ["OfferlaneCore"]),
         .testTarget(name: "OfferlaneCoreTests", dependencies: ["OfferlaneCore", .product(name: "ZIPFoundation", package: "ZIPFoundation")],
