@@ -43,6 +43,8 @@ final class FileSyncLocalTests: XCTestCase {
                 XCTAssertEqual(SyncEngine.canon(try FileSyncLocal(folder: dir.appendingPathComponent(name)).read(b.kind)),
                                SyncEngine.canon(try JSONSerialization.jsonObject(with: Data(b.plaintext.utf8))), "\(name) \(b.kind)")
             }
+            let c = Companion(local: local)
+            if v.blobs.contains(where: { $0.kind == "profile" }) { XCTAssertNotNil(try c.profile(), "\(name) profile decodes for ranking") }
         }
     }
 }
