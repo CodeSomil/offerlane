@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "OfferlaneCore",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "OfferlaneCore", targets: ["OfferlaneCore"]),
                .executable(name: "offerlane-modelcheck", targets: ["offerlane-modelcheck"]),
                .executable(name: "offerlane-mcp", targets: ["offerlane-mcp"])],

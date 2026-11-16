@@ -27,14 +27,19 @@ public enum CodeSignature {
 
     /// Throws unless `url` is validly signed with a Developer ID certificate belonging to `teamID`.
     public static func verify(_ url: URL, teamID: String) throws {
+        #if os(macOS)
         let requirement = "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = \"\(teamID)\""
         do { try verify(url, requirement: requirement) } catch Failure.invalid(let code) where code == Int32(errSecCSReqFailed) {
             throw Failure.wrongPublisher(found: self.teamID(of: url))
         }
+        #else
+        throw Failure.unsigned  // no static code signing API on iOS; fails closed
+        #endif
     }
 
     /// Throws unless `url` is validly signed and satisfies a code-signing requirement string.
     public static func verify(_ url: URL, requirement: String) throws {
+        #if os(macOS)
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else { throw Failure.unsigned }
         var req: SecRequirement?
@@ -53,16 +58,23 @@ public enum CodeSignature {
             if offline == errSecSuccess { Log.info("signature valid; revocation check unavailable (\(status))"); return }
             throw offline == errSecCSUnsigned ? Failure.unsigned : Failure.invalid(offline)
         }
+        #else
+        throw Failure.unsigned  // no static code signing API on iOS; fails closed
+        #endif
     }
 
     /// The Team ID a file is signed with, if any.
     public static func teamID(of url: URL) -> String? {
+        #if os(macOS)
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else { return nil }
         var info: CFDictionary?
         guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
               let dict = info as? [String: Any] else { return nil }
         return dict[kSecCodeInfoTeamIdentifier as String] as? String
+        #else
+        return nil  // no static code signing API on iOS; fails closed
+        #endif
     }
 }
 

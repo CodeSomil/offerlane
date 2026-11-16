@@ -26,7 +26,7 @@ public enum SystemCheck {
     public static var ramBytes: UInt64 { ProcessInfo.processInfo.physicalMemory }
 
     /// Space macOS will make available for important downloads (includes purgeable space).
-    public static func freeDiskBytes(at url: URL = FileManager.default.homeDirectoryForCurrentUser) -> Int64 {
+    public static func freeDiskBytes(at url: URL = URL(fileURLWithPath: NSHomeDirectory())) -> Int64 {
         let v = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
         return v?.volumeAvailableCapacityForImportantUsage ?? Int64(v?.volumeAvailableCapacity ?? 0)
     }

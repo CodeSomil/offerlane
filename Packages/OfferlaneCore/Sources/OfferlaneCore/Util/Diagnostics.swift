@@ -50,7 +50,7 @@ public enum Diagnostics {
         for k in known.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).filter({ $0.count >= 3 }).sorted(by: { $0.count > $1.count }) {
             x = x.replacingOccurrences(of: k, with: "<personal>", options: [.caseInsensitive])
         }
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let home = NSHomeDirectory()
         x = x.replacingOccurrences(of: home, with: "~")
         x = Re.sub("/Users/[^/\\s]+", "/Users/<user>", x)
         x = Re.sub("(?i)(bearer|authorization:?|token[\"']?\\s*[:=])\\s*[\"']?[A-Za-z0-9._~+/=-]{8,}", "$1 <secret>", x)

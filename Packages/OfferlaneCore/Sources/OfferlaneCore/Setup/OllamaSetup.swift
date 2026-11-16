@@ -11,7 +11,7 @@ public struct OllamaSetup: Sendable {
 
     /// Where Offerlane installs Ollama: /Applications, or ~/Applications when this user can't write there.
     public static var installFolders: [URL] {
-        [URL(fileURLWithPath: "/Applications"), FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")]
+        [URL(fileURLWithPath: "/Applications"), URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Applications")]
     }
     public static var appURL: URL {
         installFolders.map { $0.appendingPathComponent("Ollama.app") }.first { FileManager.default.fileExists(atPath: $0.path) }
@@ -178,7 +178,7 @@ public struct OllamaSetup: Sendable {
     }
 
     /// Size of Ollama's model folder (~/.ollama/models).
-    public static var modelsFolder: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ollama/models") }
+    public static var modelsFolder: URL { URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".ollama/models") }
 
     /// Quits Ollama and moves Ollama.app (and, if asked, its downloaded models) to the Trash, so it can be undone.
     public static func uninstall(removeModels: Bool) async throws {
