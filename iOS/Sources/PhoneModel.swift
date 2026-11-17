@@ -59,16 +59,25 @@ final class PhoneModel {
             }
         }
     }
+    private var signInTask: Task<Void, Never>?
     func signIn() async {
-        await run {
-            let s = try await backend.signIn()
-            try keychain.set(String(decoding: try JSONEncoder().encode(s), as: UTF8.self), account: Self.sessionAccount)
+        let t = Task {
+            await run {
+                let s = try await backend.signIn()
+                try keychain.set(String(decoding: try JSONEncoder().encode(s), as: UTF8.self), account: Self.sessionAccount)
+            }
+            await check()
         }
-        await check()
+        signInTask = t
+        await t.value
+        signInTask = nil
     }
+    /// The sign-in sheet was closed: stop waiting for its redirect (otherwise Settings stays busy until the 5-minute timeout).
+    func cancelSignIn() { signInTask?.cancel() }
     func signOut() {
         keychain.delete(account: Self.sessionAccount)
         phase = .signedOut; error = nil; matches = []
+        Task { await Reminders.clear() }
     }
     func create() async {
         guard let e = engine else { return signOut() }

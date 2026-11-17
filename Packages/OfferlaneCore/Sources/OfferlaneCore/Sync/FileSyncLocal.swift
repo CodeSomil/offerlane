@@ -11,8 +11,10 @@ public final class FileSyncLocal: SyncLocal, @unchecked Sendable {  // every acc
     public init(folder: URL) { url = folder.appendingPathComponent(Self.fileName) }
 
     func load() throws -> Disk {
-        guard let d = try? Data(contentsOf: url) else { return Disk() }  // no file yet
-        return try JSONDecoder().decode(Disk.self, from: d)  // unreadable: throw, never treat real data as empty
+        // Only a missing file is empty. Anything else (the phone locked under complete file protection, bad JSON) throws:
+        // read as empty, a background run would clear reminders, see sync as off, or rebuild the file from nothing.
+        guard FileManager.default.fileExists(atPath: url.path) else { return Disk() }
+        return try JSONDecoder().decode(Disk.self, from: try Data(contentsOf: url))
     }
     func save(_ d: Disk) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

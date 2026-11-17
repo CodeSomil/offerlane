@@ -24,8 +24,10 @@ extension PhoneModel {
         #endif
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Offerlane")
         // Data-protection Keychain, this device only, readable after the first unlock (background refresh needs it).
-        return PhoneModel(local: FileSyncLocal(folder: folder), keychain: Keychain(protection: .dataProtection),
-                          backend: .cloud(CloudConfig.load(), open: { await WebSignIn.shared.open($0) }, close: { WebSignIn.shared.close() }))
+        let model = PhoneModel(local: FileSyncLocal(folder: folder), keychain: Keychain(protection: .dataProtection),
+                               backend: .cloud(CloudConfig.load(), open: { await WebSignIn.shared.open($0) }, close: { WebSignIn.shared.close() }))
+        WebSignIn.shared.onCancel = { [weak model] in model?.cancelSignIn() }
+        return model
     }
 }
 
@@ -34,17 +36,23 @@ extension PhoneModel {
 @MainActor
 final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let shared = WebSignIn()
-    private var session: ASWebAuthenticationSession?
+    fileprivate var session: ASWebAuthenticationSession?
+    var onCancel: (@MainActor () -> Void)?
 
     func open(_ url: URL) async {
         // The callback scheme is never used: the redirect goes to 127.0.0.1, which CloudSignIn answers itself.
-        let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "offerlane-signin") { _, _ in }
+        let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "offerlane-signin") { _, error in
+            // Closed by the user (not by close() after the redirect): the model stops waiting.
+            if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
+                Task { @MainActor in if WebSignIn.shared.session != nil { WebSignIn.shared.session = nil; WebSignIn.shared.onCancel?() } }
+            }
+        }
         s.presentationContextProvider = self
         s.prefersEphemeralWebBrowserSession = true  // no shared cookies with Safari
         session = s
         s.start()
     }
-    func close() { session?.cancel(); session = nil }
+    func close() { let s = session; session = nil; s?.cancel() }  // session nil first: this cancel isn't the user's
 
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         MainActor.assumeIsolated {

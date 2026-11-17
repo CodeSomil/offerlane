@@ -61,7 +61,11 @@ public struct Companion: Sendable {
         _ = try local.update("applications") { v in
             var all = v as? [String: Any] ?? [:]
             var rec = all[m.id] as? [String: Any] ?? [:]
-            let old = (rec["status"] as? String).flatMap(JobStatus.init(rawValue:)) ?? .found
+            let raw = rec["status"] as? String
+            // A status this version doesn't know (a newer client's) is refused, as the web refuses it, never read as "found".
+            guard let old = raw.map({ JobStatus(rawValue: $0) }) ?? .found else {
+                failure = MoveError(errorDescription: "This role was moved on another device by a newer Offerlane. Update this app to change it."); return v
+            }
             guard StateMachine.canMove(old, to: status) else { failure = MoveError(errorDescription: "This role is already \(old.title); it can't move to \(status.title)."); return v }
             rec["job"] = StoreSyncLocal.wireJob(m.job); rec["score"] = m.score; rec["status"] = status.rawValue
             rec["created"] = rec["created"] as? String ?? t; rec["updated"] = t

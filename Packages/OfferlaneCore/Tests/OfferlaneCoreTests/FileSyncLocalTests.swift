@@ -28,6 +28,17 @@ final class FileSyncLocalTests: XCTestCase {
         XCTAssertThrowsError(try FileSyncLocal(folder: dir).read("profile"))  // an empty start would push nothing over real data, but would lose it locally
     }
 
+    func testAFileThatCantBeOpenedIsNotEmpty() throws {
+        // A locked phone (complete file protection) can't open the file: that must throw, never read as "no data",
+        // or a background refresh would clear reminders and see sync as off. A folder in its place can't be read either.
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent(FileSyncLocal.fileName), withIntermediateDirectories: true)
+        let l = FileSyncLocal(folder: dir)
+        XCTAssertThrowsError(try l.loadState())
+        XCTAssertThrowsError(try l.read("applications"))
+        XCTAssertThrowsError(try Companion(local: l).reminders())
+        XCTAssertThrowsError(try l.update("profile") { _ in ["name": "x"] }, "never rebuilt from empty")
+    }
+
     func testPullsWhatTheWebAndTheMacWrote() async throws {
         struct V: Decodable { struct B: Decodable { var kind: String; var version: Int; var keyId: String; var plaintext: String; var blob: String }; var blobs: [B] }
         for name in ["ts_sealed", "swift_sealed"] {

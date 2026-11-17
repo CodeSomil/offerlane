@@ -41,6 +41,8 @@ final class CompanionTests: XCTestCase {
         XCTAssertThrowsError(try c.triage(m, to: .applied, now: now))  // only approve or decline from the phone
         XCTAssertThrowsError(try c.triage(.init(job: job("x", "T"), score: 0, why: []), to: .declined, now: now))  // applied can't be declined
         XCTAssertNotNil(((local.values["applications"] as? [String: Any])?["x"] as? [String: Any])?["plan"], "other devices' keys are kept")
+        var all = local.values["applications"] as! [String: Any]; all["n"] = ["job": ["id": "n"], "status": "on_hold"]; local.values["applications"] = all
+        XCTAssertThrowsError(try c.triage(.init(job: job("n", "T"), score: 0, why: []), to: .declined, now: now), "an unknown status is not \"found\"")
     }
 
     func testStaleRolesAndWhenTheyGoQuiet() throws {
