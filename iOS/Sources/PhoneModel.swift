@@ -80,11 +80,12 @@ final class PhoneModel {
         await check()
         if case .ready = phase { await syncNow() }
     }
-    func syncNow() async {
+    /// `quiet`: after a triage, whose own notice stays on screen.
+    func syncNow(quiet: Bool = false) async {
         guard let e = engine else { return signOut() }
         await run {
             let r = try await e.syncNow()
-            notice = r.pulled + r.pushed == 0 ? "Everything is already in sync." : "Synced: \(r.pulled) updated here, \(r.pushed) sent."
+            if !quiet { notice = r.pulled + r.pushed == 0 ? "Everything is already in sync." : "Synced: \(r.pulled) updated here, \(r.pushed) sent." }
         }
         reload()
         await Reminders.refresh(self)
@@ -116,7 +117,7 @@ final class PhoneModel {
         matches.removeAll { $0.id == m.id }
         reload()
         await Reminders.refresh(self)
-        if case .ready = phase { await syncNow() }
+        if case .ready = phase { await syncNow(quiet: true) }
     }
 
     private func run(_ f: () async throws -> Void) async {

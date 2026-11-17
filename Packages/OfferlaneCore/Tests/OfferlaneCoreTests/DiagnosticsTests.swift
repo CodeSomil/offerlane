@@ -3,7 +3,7 @@ import XCTest
 
 final class DiagnosticsTests: XCTestCase {
     func testRedactsPersonalDetailsSecretsAndPaths() {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let home = NSHomeDirectory()
         let raw = """
         INFO applied for Jane Q Example at https://boards.greenhouse.io/acme/jobs/123?gh_src=abc&email=jane@example.com
         ERROR imap login failed for jane.example@gmail.com password=hunter2!x phone +1 (415) 555-0123

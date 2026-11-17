@@ -21,13 +21,10 @@ struct TodayView: View {
         @Bindable var model = model
         List {
             Section {
-                HStack {
-                    TextField("Job title", text: $model.query).textInputAutocapitalization(.words).submitLabel(.search)
-                        .onSubmit { Task { await model.search() } }.accessibilityIdentifier("today.query")
-                    Button("Search") { Task { await model.search() } }.disabled(model.busy || model.query.isEmpty).accessibilityIdentifier("today.search")
-                }
+                Button("Search for \u{201c}\(model.query)\u{201d}") { Task { await model.search() } }
+                    .disabled(model.busy || model.query.isEmpty).accessibilityIdentifier("today.search")
             } footer: {
-                Text("Ranked on this phone from your resume. Only the title is sent with the search.")
+                Text("Ranked on this phone from your resume. Only the title is sent with the search.").foregroundStyle(DS.Palette.textSecondary)
             }
             Banner()
             if model.matches.isEmpty {
@@ -37,6 +34,8 @@ struct TodayView: View {
             ForEach(model.matches) { m in MatchRow(match: m) }
         }
         .navigationTitle("Today")
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Job title")
+        .onSubmit(of: .search) { Task { await model.search() } }
         .refreshable { await model.search() }
     }
 }
@@ -60,10 +59,12 @@ struct MatchRow: View {
                     .accessibilityLabel("Approve \(match.job.title) at \(match.job.company)").accessibilityIdentifier("match.approve.\(match.id)")
                 Button("Decline") { Task { await model.triage(match, approve: false) } }.buttonStyle(.bordered)
                     .accessibilityLabel("Decline \(match.job.title) at \(match.job.company)").accessibilityIdentifier("match.decline.\(match.id)")
-                Spacer()
-                if let u = URL(string: match.job.url), !match.job.url.isEmpty { Link("Posting", destination: u).font(DS.Font.callout) }
             }
+            .controlSize(.large)  // 44 pt touch targets
             .disabled(model.busy)
+            if let u = URL(string: match.job.url), !match.job.url.isEmpty {
+                Link("Open the posting", destination: u).buttonStyle(.borderless).controlSize(.large).frame(minHeight: 44).contentShape(Rectangle())
+            }
         }
         .padding(.vertical, DS.Space.xs)
         .accessibilityElement(children: .contain)
@@ -123,8 +124,8 @@ struct SettingsView: View {
             Section {
                 content
                 Banner()
-            } header: { Text("Sync") } footer: {
-                Text("Encrypted on this phone before it leaves. Offerlane's servers can't read it.")
+            } header: { Text("Sync").foregroundStyle(DS.Palette.textSecondary) } footer: {
+                Text("Encrypted on this phone before it leaves. Offerlane's servers can't read it.").foregroundStyle(DS.Palette.textSecondary)
             }
             .disabled(model.busy)
             NotificationsSection()
@@ -136,26 +137,26 @@ struct SettingsView: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .signedOut:
-            Text("Sign in to sync your profile, resume and applications with Offerlane on your Mac and the web.")
+            note("Sign in to sync your profile, resume and applications with Offerlane on your Mac and the web.")
             Button("Sign In to Sync") { Task { await model.signIn() } }.accessibilityIdentifier("sync.signIn")
         case .checking:
             ProgressView()
         case .newAccount:
-            Text("Turning sync on makes a recovery key. You need it to open your synced data on another device.")
+            note("Turning sync on makes a recovery key. You need it to open your synced data on another device.")
             Button("Turn On Sync") { Task { await model.create() } }.accessibilityIdentifier("sync.create")
             signOut
         case .needsKey:
-            Text("This account already syncs from another device. Enter the recovery key you saved when you turned sync on.")
+            note("This account already syncs from another device. Enter the recovery key you saved when you turned sync on.")
             TextField("Recovery key", text: $key).textInputAutocapitalization(.characters).autocorrectionDisabled().accessibilityIdentifier("sync.key")
             Button("Unlock") { Task { await model.restore(key); key = "" } }.disabled(key.isEmpty).accessibilityIdentifier("sync.restore")
             signOut
         case .otherAccount:
-            Text("This phone syncs with a different account. Turn sync off here to use this one.")
+            note("This phone syncs with a different account. Turn sync off here to use this one.")
             turnOff; signOut
         case .showKey(let rk):
             Text("Your recovery key").font(DS.Font.headline)
             Text(rk).font(.system(.title3, design: .monospaced)).textSelection(.enabled).accessibilityIdentifier("sync.recoveryKey")
-            Text("Write it down and keep it somewhere safe. It's shown only once. If you lose every device and this key, your synced data can't be recovered, by you or by us.")
+            note("Write it down and keep it somewhere safe. It's shown only once. If you lose every device and this key, your synced data can't be recovered, by you or by us.")
             // Local only and expiring: never offered to other devices through Universal Clipboard.
             Button("Copy") { UIPasteboard.general.setItems([["public.utf8-plain-text": rk]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]) }
             Button("I've Saved It") { model.phase = .checking; Task { await model.check() } }.accessibilityIdentifier("sync.saved")
@@ -165,7 +166,7 @@ struct SettingsView: View {
             turnOff; signOut
         }
     }
-    private var signOut: some View { Button("Sign Out of Sync", role: .destructive) { model.signOut() }.accessibilityIdentifier("sync.signOut") }
+    private var signOut: some View { Button("Sign Out of Sync", role: .destructive) { model.signOut() }.foregroundStyle(DS.Palette.danger).accessibilityIdentifier("sync.signOut") }
     private var turnOff: some View { Button("Turn Off Sync on This Phone") { Task { await model.turnOff() } }.accessibilityIdentifier("sync.turnOff") }
     static func when(_ iso: String) -> String {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -182,17 +183,20 @@ struct NotificationsSection: View {
         Section {
             switch allowed {
             case .some(true):
-                Text("On. You get a reminder when an application goes \(PipelineHints.staleDays) days without a reply, and a note when new matches turn up.")
+                note("On. You get a reminder when an application goes \(PipelineHints.staleDays) days without a reply, and a note when new matches turn up.")
                     .accessibilityIdentifier("notify.on")
             case .some(false):
-                Text("Get a reminder when an application goes quiet, and a note when new matches turn up. Notifications never name the company.")
+                note("Get a reminder when an application goes quiet, and a note when new matches turn up. Notifications never name the company.")
                 Button("Turn On Notifications") {
                     Task { allowed = await Reminders.requestPermission(); await Reminders.refresh(model) }
                 }.accessibilityIdentifier("notify.enable")
             case .none:
                 ProgressView()
             }
-        } header: { Text("Notifications") }
+        } header: { Text("Notifications").foregroundStyle(DS.Palette.textSecondary) }
         .task { allowed = await Reminders.allowed() }
     }
 }
+
+/// A paragraph that wraps and grows with Dynamic Type (rows otherwise keep a fixed height).
+func note(_ s: String) -> some View { Text(s).fixedSize(horizontal: false, vertical: true) }

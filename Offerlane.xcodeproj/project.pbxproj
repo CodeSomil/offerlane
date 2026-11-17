@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0031864DC1CFAD5BCBDCB850 /* TourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B39FE43B357734DA940876D /* TourView.swift */; };
+		02D89EE174BED461F7D420BF /* PhoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 878704715617555C46618402 /* PhoneTests.swift */; };
 		03D3D177A7DDD7FD530D4B28 /* SetupCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAE0264A32EA35C00ADC5BC2 /* SetupCenterView.swift */; };
 		0442AADA5CF6797594E82AC4 /* OnboardingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00E81F47EC271F968C0B3F0E /* OnboardingModel.swift */; };
 		04863217112E18E47B745325 /* SelfTest in Resources */ = {isa = PBXBuildFile; fileRef = 19F850E9C44C2FD7266A9201 /* SelfTest */; };
@@ -118,6 +119,13 @@
 			remoteGlobalIDString = E44310582099A5160099913B;
 			remoteInfo = "offerlane-mcp";
 		};
+		2313F43992EB50C2A6AFE753 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ED57A67A14CCEE67E4484886 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 017C70DDD628C884A6D19614;
+			remoteInfo = OfferlanePhone;
+		};
 		5CA04F3ECE41C829D434A75F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = ED57A67A14CCEE67E4484886 /* Project object */;
@@ -191,7 +199,9 @@
 		7EFD09C986D095E0A06DD4EF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8273EB7CD455BDAEFA4AFB2F /* CommandPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPalette.swift; sourceTree = "<group>"; };
 		84DF48CC62B812A360AAB7A2 /* AIStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStepView.swift; sourceTree = "<group>"; };
+		86015457B6B3A2138B9CE126 /* OfferlanePhoneUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = OfferlanePhoneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8611481002FE358477840857 /* ResumesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumesView.swift; sourceTree = "<group>"; };
+		878704715617555C46618402 /* PhoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTests.swift; sourceTree = "<group>"; };
 		8C02145C3F57683CB3403925 /* ClaudeSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeSection.swift; sourceTree = "<group>"; };
 		8CBCC2E0377DD281F9568801 /* AppModel+Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Health.swift"; sourceTree = "<group>"; };
 		8D9946D88A1BAB62B8897593 /* OfferlanePhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfferlanePhoneApp.swift; sourceTree = "<group>"; };
@@ -318,6 +328,14 @@
 			path = Apply;
 			sourceTree = "<group>";
 		};
+		321C6F845A16CB7280D166BD /* PhoneUITests */ = {
+			isa = PBXGroup;
+			children = (
+				878704715617555C46618402 /* PhoneTests.swift */,
+			);
+			path = PhoneUITests;
+			sourceTree = "<group>";
+		};
 		44AAB092F04E766BA4F0C2D3 /* Main */ = {
 			isa = PBXGroup;
 			children = (
@@ -361,6 +379,7 @@
 				0B204C99F35009C70969A2B2 /* offerlane-mcp */,
 				2F37AB13DEF72C3B8DEEB545 /* Offerlane.app */,
 				2474B907440F4AAAF89CC90B /* OfferlanePhone.app */,
+				86015457B6B3A2138B9CE126 /* OfferlanePhoneUITests.xctest */,
 				502210EFA04F9523F48D1556 /* OfferlaneUITests.xctest */,
 			);
 			name = Products;
@@ -495,6 +514,7 @@
 				7DBAE131DEA524410F18DE5A /* App */,
 				5216C51D595D9DE5AE675191 /* iOS */,
 				06C4143264E2AD28384D558D /* Packages */,
+				321C6F845A16CB7280D166BD /* PhoneUITests */,
 				923E4BDF0E49D16C09B6900A /* UITests */,
 				65117E90596516A2F8FB218C /* Products */,
 			);
@@ -601,6 +621,24 @@
 			productReference = 2F37AB13DEF72C3B8DEEB545 /* Offerlane.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B55827DEC3FE1544AD48E252 /* OfferlanePhoneUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0BB904571FCBEA731E77FC7 /* Build configuration list for PBXNativeTarget "OfferlanePhoneUITests" */;
+			buildPhases = (
+				F8A3EFAC079E1D382CC653F4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				89580D066A276E4532392D53 /* PBXTargetDependency */,
+			);
+			name = OfferlanePhoneUITests;
+			packageProductDependencies = (
+			);
+			productName = OfferlanePhoneUITests;
+			productReference = 86015457B6B3A2138B9CE126 /* OfferlanePhoneUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		E44310582099A5160099913B /* offerlane-mcp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C2895612193C6F58C4B9D594 /* Build configuration list for PBXNativeTarget "offerlane-mcp" */;
@@ -642,6 +680,11 @@
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
+					B55827DEC3FE1544AD48E252 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+						TestTargetID = 017C70DDD628C884A6D19614;
+					};
 					E44310582099A5160099913B = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
@@ -672,6 +715,7 @@
 				750F6AEE59E9C236511EBA02 /* Offerlane */,
 				1DC9E42A6F9783B6B20DC624 /* OfferlaneUITests */,
 				017C70DDD628C884A6D19614 /* OfferlanePhone */,
+				B55827DEC3FE1544AD48E252 /* OfferlanePhoneUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -836,6 +880,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F8A3EFAC079E1D382CC653F4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				02D89EE174BED461F7D420BF /* PhoneTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FA384DD9035C9EF3A1EA8FF9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -852,6 +904,11 @@
 			target = E44310582099A5160099913B /* offerlane-mcp */;
 			targetProxy = 12E12551AB4BFAB9AC8B32EB /* PBXContainerItemProxy */;
 		};
+		89580D066A276E4532392D53 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 017C70DDD628C884A6D19614 /* OfferlanePhone */;
+			targetProxy = 2313F43992EB50C2A6AFE753 /* PBXContainerItemProxy */;
+		};
 		F1D8DCA230B393C94927ADDE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 750F6AEE59E9C236511EBA02 /* Offerlane */;
@@ -860,6 +917,40 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		135465849889BA8F4055D8FE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.somilmanke.OfferlanePhoneUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = OfferlanePhone;
+			};
+			name = Release;
+		};
+		185D047325D09BC2AC67DA65 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.somilmanke.OfferlanePhoneUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = OfferlanePhone;
+			};
+			name = Debug;
+		};
 		1D57C4DDAE097A378697694D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1155,6 +1246,15 @@
 			buildConfigurations = (
 				1D57C4DDAE097A378697694D /* Debug */,
 				BE9434FA7B1994DA160FF8A2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A0BB904571FCBEA731E77FC7 /* Build configuration list for PBXNativeTarget "OfferlanePhoneUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				185D047325D09BC2AC67DA65 /* Debug */,
+				135465849889BA8F4055D8FE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

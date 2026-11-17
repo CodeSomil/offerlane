@@ -305,6 +305,9 @@ final class SetupTests: XCTestCase {
     // MARK: Ollama installer
 
     func makeFakeOllamaZip() throws -> Data {
+        #if !os(macOS)
+        throw XCTSkip("builds its zip with /usr/bin/ditto (Mac only)")
+        #else
         let src = dir.appendingPathComponent("src/Ollama.app/Contents", isDirectory: true)
         try FileManager.default.createDirectory(at: src, withIntermediateDirectories: true)
         try Data("<plist/>".utf8).write(to: src.appendingPathComponent("Info.plist"))
@@ -313,6 +316,7 @@ final class SetupTests: XCTestCase {
         p.arguments = ["-c", "-k", "--keepParent", dir.appendingPathComponent("src/Ollama.app").path, zip.path]
         try p.run(); p.waitUntilExit()
         return try Data(contentsOf: zip)
+        #endif
     }
 
     func serveOllama(zip: Data, sum: String? = nil) {
@@ -377,6 +381,9 @@ final class SetupTests: XCTestCase {
     // MARK: signatures
 
     func testUnsignedAndForeignSignaturesAreRejected() throws {
+        #if !os(macOS)
+        throw XCTSkip("Mac code signatures; on iOS CodeSignature always fails closed")
+        #else
         let text = dir.appendingPathComponent("notcode"); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data("#!/bin/sh\n".utf8).write(to: text)
         XCTAssertThrowsError(try CodeSignature.verify(text, teamID: CodeSignature.Team.ollama)) { XCTAssertEqual($0 as? CodeSignature.Failure, .unsigned) }
@@ -404,6 +411,7 @@ final class SetupTests: XCTestCase {
         XCTAssertThrowsError(try CodeSignature.verify(tampered, requirement: "anchor apple")) {
             guard case .invalid? = $0 as? CodeSignature.Failure else { return XCTFail("\($0)") }
         }
+        #endif
     }
 
     /// The real thing, when Claude Code is installed on this Mac.

@@ -102,7 +102,8 @@ final class SyncCryptoTests: XCTestCase {
             let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             try (enc.encode(v) + Data("\n".utf8)).write(to: dst)
         }
-        try opens(try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: dst)))
+        // The bundled copy: the source tree sits under ~/Documents, which an iOS simulator can't read without a prompt.
+        try opens(try JSONDecoder().decode(Vectors.self, from: Fixture.data("sync/swift_sealed.json")))
     }
 
     func testOpensWhatTSSealed() throws {

@@ -1,9 +1,10 @@
 #!/bin/bash
 # Run every automated test: OfferlaneCore unit + integration tests, then UI tests.
-# Usage: scripts/test.sh [core|cloud|web|ui|apply|real|all]
+# Usage: scripts/test.sh [core|cloud|web|ui|ios|apply|real|all]
 #   core:  OfferlaneCore (Swift) + its TypeScript port's parity test (libs/core)
 #   cloud: the TypeScript workspace (apps/*, libs/*): frozen install, typecheck, contract drift check, vitest
 #   web:   apps/web end to end (Playwright + axe, Chromium) against the built app with stubbed AI hosts, then the extension e2e
+#   ios:   iOS companion (P4.5) on a simulator: core sync/companion tests on iOS, then the app's UI tests (fake backend)
 #   apply: in-app apply engine against the bundled mock sites (WebKit needs the app process)
 #   real:  real-site smoke tests (Greenhouse, Lever, Ashby, Workday); nothing is submitted, no accounts created
 set -euo pipefail
@@ -66,6 +67,19 @@ if [[ "$WHAT" == ui || "$WHAT" == all ]]; then
   command -v xcodegen >/dev/null && xcodegen generate --quiet
   xcodebuild -project Offerlane.xcodeproj -scheme Offerlane -derivedDataPath build/DerivedData -skipPackagePluginValidation \
     -destination 'platform=macOS' test -quiet
+fi
+if [[ "$WHAT" == ios || "$WHAT" == all ]]; then
+  # Any available iPhone simulator (xcodebuild -downloadPlatform iOS installs the runtime).
+  sim="$(xcrun simctl list devices available | grep -m1 -oE 'iPhone[^(]*\(([0-9A-F-]{36})\)' | grep -oE '[0-9A-F-]{36}' || true)"
+  if [[ -z "$sim" ]]; then echo "SKIPPING ios: no iPhone simulator (run: xcodebuild -downloadPlatform iOS)"; else
+    command -v xcodegen >/dev/null && xcodegen generate --quiet
+    # Gate 4 on iOS itself: the phone opens the web's and the Mac's sealed blobs, and the companion rules hold.
+    (cd Packages/OfferlaneCore && timeout 900 xcodebuild -scheme OfferlaneCore-Package -destination "id=$sim" -derivedDataPath ../../build/DerivedData-ios \
+      -skipPackagePluginValidation test -only-testing:OfferlaneCoreTests/FileSyncLocalTests -only-testing:OfferlaneCoreTests/SyncCryptoTests \
+      -only-testing:OfferlaneCoreTests/SyncEngineTests -only-testing:OfferlaneCoreTests/CompanionTests 2>&1 | grep -E "error:|Executed .* tests" | tail -n 4; exit "${PIPESTATUS[0]}")
+    timeout 900 xcodebuild -project Offerlane.xcodeproj -scheme OfferlanePhone -derivedDataPath build/DerivedData-ios -skipPackagePluginValidation \
+      -destination "id=$sim" test 2>&1 | grep -E "error:|Executed .* tests|^A11Y" | tail -n 12
+  fi
 fi
 APP="build/DerivedData/Build/Products/Debug/Offerlane.app/Contents/MacOS/Offerlane"
 selftest() {  # $1 = apply | real

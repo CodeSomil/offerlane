@@ -158,6 +158,18 @@ targets:
         SDKROOT: iphoneos
         SUPPORTED_PLATFORMS: "iphonesimulator iphoneos"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+  OfferlanePhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PhoneUITests]
+    dependencies:
+      - target: OfferlanePhone
+    settings:
+      base:
+        TEST_TARGET_NAME: OfferlanePhone
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.somilmanke.OfferlanePhoneUITests
+        TARGETED_DEVICE_FAMILY: "1"
 schemes:
   Offerlane:
     build:
@@ -169,3 +181,5 @@ schemes:
     build:
       targets:
         OfferlanePhone: all
+    test:
+      targets: [OfferlanePhoneUITests]
