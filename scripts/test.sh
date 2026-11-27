@@ -112,6 +112,18 @@ if [[ "$WHAT" == android || "$WHAT" == all ]]; then
     "$adb" shell am start -W -n com.somilmanke.offerlane/.MainActivity >/dev/null
     (cd apps/web && ANDROID_E2E=1 ADB="$adb" timeout 900 npx -y pnpm@11.28.9 -s exec playwright test -c playwright.android.config.ts 2>&1 | tail -n 15; exit "${PIPESTATUS[0]}")
     [[ -n "$started" ]] && { "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true; trap - EXIT; }
+    # The shippable (release, unsigned) APK must carry no build-machine paths: Rust embeds source paths (panic locations, the
+    # cargo registry under $HOME), so release builds remap $HOME. Every entry is unpacked under its own numbered name (an APK
+    # can hold names that differ only by case, which one macOS folder can't).
+    log="$(mktemp)"
+    (cd apps/windows && RUSTFLAGS="--remap-path-prefix=$HOME=~" PATH="$HOME/.cargo/bin:$PATH" timeout 1500 npx -y pnpm@11.28.9 -s tauri android build --target aarch64 --apk --ci) > "$log" 2>&1 || { tail -n 40 "$log"; exit 1; }
+    rm -f "$log"; rel="$(mktemp -d)"
+    python3 -I -c 'import sys,zipfile,os
+z=zipfile.ZipFile(sys.argv[1])
+for i,n in enumerate(z.namelist()):
+  if not n.endswith("/"): open(os.path.join(sys.argv[2], "%04d-%s" % (i, os.path.basename(n))), "wb").write(z.read(n))' \
+      apps/windows/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk "$rel"
+    scripts/privacy_gate.sh "$rel"; rm -rf "$rel"
   fi
 fi
 APP="build/DerivedData/Build/Products/Debug/Offerlane.app/Contents/MacOS/Offerlane"

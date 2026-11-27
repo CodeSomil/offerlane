@@ -54,4 +54,5 @@ scripts/test.sh android   # debug APK (arm64), boots the AVD headless if none is
 The e2e runs in apps/web via Playwright's `_android`, which needs the WebView's debug socket, so it works on debug builds only. It covers:
 Today, axe on every view in both themes, no "Fill in application", the Keystore round trip with only ciphertext on disk, the page
 unable to reach the Kotlin plugin or desktop commands, and file:// and other origins refused. A release build
-(`tauri android build --target aarch64 --apk`) is unsigned. Signing and Play upload are human blockers.
+(`RUSTFLAGS="--remap-path-prefix=$HOME=~" tauri android build --target aarch64 --apk`) is unsigned. The remap is required: without it
+the .so carries this Mac's home paths, and the gate's privacy check on the unpacked APK fails. Signing and Play upload are human blockers.

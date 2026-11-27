@@ -3,7 +3,7 @@
 #   - absolute home paths (/Users/...), this Mac's user name, the git author's email;
 #   - data files that must never ship (databases, keychains, keys, .env, the private test fixtures);
 #   - anything that looks like a live secret (API keys, OAuth tokens, private keys).
-# Usage: scripts/privacy_gate.sh <path/to/Offerlane.app | path/to/Offerlane.dmg>
+# Usage: scripts/privacy_gate.sh <path/to/Offerlane.app | path/to/Offerlane.dmg | an unpacked folder>
 set -euo pipefail
 TARGET="$1"; MOUNT=""
 cleanup() { [[ -n "$MOUNT" ]] && hdiutil detach "$MOUNT" -force >/dev/null 2>&1 || true; }
@@ -42,7 +42,8 @@ while IFS= read -r -d '' f; do
   if LC_ALL=C grep -aqE "$file_secrets" "$f"; then report "secret-like string in ${f#$TARGET/}"; fi
 done < <(find "$TARGET" -type f -print0)
 # The user name in a path or address (the bundle ID "com.<name>.Offerlane" is deliberate and allowed).
-if LC_ALL=C grep -aqE "(/|~)$user(/|\b)|$user@" "$TARGET/Contents/MacOS/Offerlane"; then report "this Mac's user name '$user' is in a path or address in the app binary"; fi
+# (A folder without the Mac binary, e.g. an unpacked Android APK from scripts/test.sh android, gets the checks above only.)
+if [[ -f "$TARGET/Contents/MacOS/Offerlane" ]] && LC_ALL=C grep -aqE "(/|~)$user(/|\b)|$user@" "$TARGET/Contents/MacOS/Offerlane"; then report "this Mac's user name '$user' is in a path or address in the app binary"; fi
 
 [[ $fail -eq 0 ]] && echo "privacy gate: clean ($(find "$TARGET" -type f | wc -l | tr -d ' ') files checked)"
 exit $fail
