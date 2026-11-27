@@ -1,10 +1,11 @@
 #!/bin/bash
 # Run every automated test: OfferlaneCore unit + integration tests, then UI tests.
-# Usage: scripts/test.sh [core|cloud|web|ui|ios|apply|real|all]
+# Usage: scripts/test.sh [core|cloud|web|ui|ios|android|apply|real|all]
 #   core:  OfferlaneCore (Swift) + its TypeScript port's parity test (libs/core)
 #   cloud: the TypeScript workspace (apps/*, libs/*): frozen install, typecheck, contract drift check, vitest
 #   web:   apps/web end to end (Playwright + axe, Chromium) against the built app with stubbed AI hosts, then the extension e2e
 #   ios:   iOS companion (P4.5) on a simulator: core sync/companion tests on iOS, then the app's UI tests (fake backend)
+#   android: the Tauri shell's Android build (P4.6) on an emulator: debug APK, then apps/web e2e/android.e2e.ts over its WebView
 #   apply: in-app apply engine against the bundled mock sites (WebKit needs the app process)
 #   real:  real-site smoke tests (Greenhouse, Lever, Ashby, Workday); nothing is submitted, no accounts created
 set -euo pipefail
@@ -79,6 +80,32 @@ if [[ "$WHAT" == ios || "$WHAT" == all ]]; then
       -only-testing:OfferlaneCoreTests/SyncEngineTests -only-testing:OfferlaneCoreTests/CompanionTests 2>&1 | grep -E "error:|Executed .* tests" | tail -n 4; exit "${PIPESTATUS[0]}")
     timeout 900 xcodebuild -project Offerlane.xcodeproj -scheme OfferlanePhone -derivedDataPath build/DerivedData-ios -skipPackagePluginValidation \
       -destination "id=$sim" test 2>&1 | grep -E "error:|Executed .* tests|^A11Y" | tail -n 12
+  fi
+fi
+if [[ "$WHAT" == android || "$WHAT" == all ]]; then
+  # P4.6: the Tauri shell's Android build (debug, arm64) on an emulator, then e2e/android.e2e.ts over its WebView (Playwright _android).
+  export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+  [[ -n "${JAVA_HOME:-}" ]] || JAVA_HOME="$(ls -d "$HOME"/Library/Android/jdk-17*/Contents/Home 2>/dev/null | tail -n 1 || true)"; export JAVA_HOME
+  export NDK_HOME="${NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | tail -n 1 || true)}"
+  adb="$ANDROID_HOME/platform-tools/adb"
+  avd="${OFFERLANE_AVD:-$("$ANDROID_HOME/emulator/emulator" -list-avds 2>/dev/null | head -n 1 || true)}"
+  if [[ -z "$JAVA_HOME" || -z "$NDK_HOME" || ! -x "$adb" || -z "$avd" ]]; then echo "SKIPPING android: needs JDK 17, the Android SDK + NDK and an AVD (apps/windows/README.md)"; else
+    log="$(mktemp)"
+    (cd apps/windows && PATH="$HOME/.cargo/bin:$PATH" timeout 1500 npx -y pnpm@11.28.9 -s tauri android build --debug --target aarch64 --apk --ci) > "$log" 2>&1 || { tail -n 40 "$log"; exit 1; }
+    rm -f "$log"
+    started=""
+    if ! "$adb" get-state >/dev/null 2>&1; then
+      "$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot >/dev/null 2>&1 &
+      started=1; trap '"$adb" emu kill >/dev/null 2>&1 || true' EXIT
+    fi
+    timeout 300 "$adb" wait-for-device
+    for _ in $(seq 1 100); do [[ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break; sleep 3; done
+    # A fresh install each run: the e2e starts from an empty store and Keystore entry.
+    "$adb" uninstall com.somilmanke.offerlane >/dev/null 2>&1 || true
+    "$adb" install apps/windows/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk >/dev/null
+    "$adb" shell am start -W -n com.somilmanke.offerlane/.MainActivity >/dev/null
+    (cd apps/web && ANDROID_E2E=1 ADB="$adb" timeout 900 npx -y pnpm@11.28.9 -s exec playwright test -c playwright.android.config.ts 2>&1 | tail -n 15; exit "${PIPESTATUS[0]}")
+    [[ -n "$started" ]] && { "$adb" emu kill >/dev/null 2>&1 || true; trap - EXIT; }
   fi
 fi
 APP="build/DerivedData/Build/Products/Debug/Offerlane.app/Contents/MacOS/Offerlane"

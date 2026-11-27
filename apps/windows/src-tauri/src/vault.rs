@@ -98,7 +98,16 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+// Android (P4.6): ShellPlugin.kt, AES-GCM under an AndroidKeyStore key. Only Offerlane's own secrets come here; site
+// accounts stay desktop-only (no apply window on mobile, D4), so their commands are not registered there.
+#[cfg(target_os = "android")]
+mod imp {
+    pub fn write(t: &str, _: &str, b: &[u8]) -> Result<(), String> { crate::android::write(t, std::str::from_utf8(b).map_err(|_| "not text")?) }
+    pub fn read(t: &str) -> Result<Option<Vec<u8>>, String> { Ok(crate::android::read(t)?.map(String::into_bytes)) }
+    pub fn delete(t: &str) -> Result<(), String> { crate::android::delete(t) }
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
 mod imp {
     // The shell builds on the Mac for its unit tests only; there is no store here, so the engine hands over (as on a refusal).
     const NO: &str = "Credential Manager is Windows only";

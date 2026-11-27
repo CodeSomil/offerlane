@@ -84,6 +84,8 @@ async function keyHome() {
   }
 }
 
-const base = (await invoke("selftest_base")) as string | null;
+declare const __OFFERLANE_ANDROID__: boolean;
+// Android registers no self-test commands (src-tauri/src/lib.rs mobile()).
+const base = __OFFERLANE_ANDROID__ ? null : ((await invoke("selftest_base")) as string | null);
 if (base) await selftest(base);
 else await import("../../web/src/main.js");

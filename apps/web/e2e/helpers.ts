@@ -16,8 +16,9 @@ export function guards() {
   test.afterEach(() => expect(errors).toEqual([]));
 }
 
-export async function axe(page: Page) {
-  const r = await new AxeBuilder({ page }).analyze();
+/** `inPage`: run axe inside the page only (the Android WebView can't open the extra page axe uses to merge frame results). */
+export async function axe(page: Page, inPage = false) {
+  const r = await new AxeBuilder({ page }).setLegacyMode(inPage).analyze();
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
 }
 
@@ -42,13 +43,13 @@ export async function connect(page: Page, view: string) {
 }
 
 /** Both themes through the Appearance picker, axe in each. */
-export async function axeBoth(page: Page) {
-  for (const t of ["dark", "light"]) { await page.getByLabel("Appearance").selectOption(t); await axe(page); }
+export async function axeBoth(page: Page, inPage = false) {
+  for (const t of ["dark", "light"]) { await page.getByLabel("Appearance").selectOption(t); await axe(page, inPage); }
 }
 
 /** Write records straight into the app's IndexedDB kv store (same db/store names as src/store.ts), then reload. */
-export async function seed(page: Page, kv: Record<string, unknown>) {
-  await page.goto("/");
+export async function seed(page: Page, kv: Record<string, unknown>, home = "/") {
+  await page.goto(home);
   await page.evaluate((entries) => new Promise<void>((ok, fail) => {
     const r = indexedDB.open("offerlane", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("kv");

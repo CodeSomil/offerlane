@@ -30,3 +30,28 @@ cargo check --target x86_64-pc-windows-msvc
 ```
 
 This needs an `llvm-rc` on `PATH` for tauri-build's resource step. A stub that writes an empty `.res` is enough for `check`, because nothing is linked.
+
+## Android (v4 P4.6)
+
+The same crate is the Android app (`src-tauri/src/lib.rs` `mobile()`, project in `src-tauri/gen/android`). It shows apps/web with
+`src/platform.android.ts`: the remembered AI key goes to the Android Keystore (`ShellPlugin.kt`, AES-GCM under a non-exportable
+AndroidKeyStore key, ciphertext in app-private prefs). There's no apply window (D4: assisted apply only), and no tray, toasts or site accounts.
+Backup and device transfer are off (the WebView's IndexedDB holds the profile).
+
+Toolchain (installed 2026-11-27, each at least 14 days old except where noted):
+- Temurin JDK 17.0.21+9 (tarball in `~/Library/Android/jdk-17.0.21+9`; the brew cask was too new)
+- cmdline-tools 15859902, platform-tools 37.0.1 (37.0.3 was too new), build-tools 35.0.1 + 36.0.0, platforms 35 / 36 / 37.0, NDK 27.3.13750724
+- emulator 37.3.10: **8 days old, a one-off exception the human approved** (a local test tool, never shipped); image android-35 google_apis arm64-v8a r9, AVD `offerlane35`
+- Rust target aarch64-linux-android on the pinned 1.99.0
+- Gradle 9.6.1 (wrapper jar and distribution checksums pinned), AGP 9.3.1, Kotlin 2.2.10 (from `tauri android init`)
+
+The human accepts the SDK licenses (`sdkmanager --licenses`). Then:
+
+```sh
+scripts/test.sh android   # debug APK (arm64), boots the AVD headless if none is running, fresh install, e2e/android.e2e.ts
+```
+
+The e2e runs in apps/web via Playwright's `_android`, which needs the WebView's debug socket, so it works on debug builds only. It covers:
+Today, axe on every view in both themes, no "Fill in application", the Keystore round trip with only ciphertext on disk, the page
+unable to reach the Kotlin plugin or desktop commands, and file:// and other origins refused. A release build
+(`tauri android build --target aarch64 --apk`) is unsigned. Signing and Play upload are human blockers.

@@ -3,9 +3,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { normalizePath } from "vite";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { webEnv } from "../../web/vite.config.js";
-import { swapPlatform } from "../vite.config.js";
+import { platformFile, swapPlatform } from "../vite.config.js";
 
 const conf = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
 const csp: string = conf.app.security.csp;
@@ -49,6 +49,19 @@ describe("platform swap", () => {
   const resolve = swapPlatform.resolveId as (id: string, importer?: string) => string | null;
   it("gives apps/web the shell's platform module", () => {
     expect(resolve("./platform.js", web)).toBe(normalizePath(fileURLToPath(new URL("../src/platform.ts", import.meta.url))));
+  });
+  it("gives the Android build its own module: Keystore secrets, no apply window, no toasts", async () => {
+    expect(platformFile(true)).toBe(normalizePath(fileURLToPath(new URL("../src/platform.android.ts", import.meta.url))));
+    const calls: string[] = [];
+    vi.doMock("@tauri-apps/api/core", () => ({ invoke: async (cmd: string) => { calls.push(cmd); return null; } }));
+    const { platform } = await import("../src/platform.android.js");
+    expect(platform.name).toBe("android");
+    expect(platform.fill).toBeUndefined();
+    expect(platform.notify).toBeUndefined();
+    await platform.secrets!.load();
+    await platform.secrets!.forget();
+    expect(calls).toEqual(["secret_read", "secret_delete"]);
+    vi.doUnmock("@tauri-apps/api/core");
   });
   it("leaves every other import alone", () => {
     expect(resolve("./store.js", web)).toBeNull();

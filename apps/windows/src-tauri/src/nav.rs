@@ -39,7 +39,10 @@ mod imp {
     pub fn open(url: &str) { unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL); } }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "android")]
+mod imp { pub fn open(url: &str) { crate::android::open(url) } }
+
+#[cfg(not(any(windows, target_os = "android")))]
 mod imp { pub fn open(_: &str) {} }
 
 #[cfg(test)]

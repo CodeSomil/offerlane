@@ -6,7 +6,10 @@ import { webEnv } from "../web/vite.config.js";
 // Windows paths differ in drive-letter case between tools, so compare without case there.
 const fold = (p: string) => (process.platform === "win32" ? p.toLowerCase() : p);
 const webSrc = fold(normalizePath(fileURLToPath(new URL("../web/src/", import.meta.url))));
-const shellPlatform = normalizePath(fileURLToPath(new URL("./src/platform.ts", import.meta.url)));
+/** Tauri's CLI sets TAURI_ENV_PLATFORM for `tauri android build|dev` (v4 P4.6): the same shell, Android's platform module. */
+export const android = process.env.TAURI_ENV_PLATFORM === "android";
+export const platformFile = (forAndroid: boolean) => normalizePath(fileURLToPath(new URL(forAndroid ? "./src/platform.android.ts" : "./src/platform.ts", import.meta.url)));
+const shellPlatform = platformFile(android);
 let swapped = false;
 
 /** apps/web inside the shell (P4.3): the same UI, with apps/web/src/platform.ts replaced by the shell's. */
@@ -28,6 +31,6 @@ const swapHappened: Plugin = {
 export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [react(), swapPlatform, swapHappened],
-  define: webEnv(mode).define,
+  define: { ...webEnv(mode).define, __OFFERLANE_ANDROID__: JSON.stringify(android) },
   build: { outDir: "dist", target: "es2022", minify: false, assetsInlineLimit: 0 },
 }));
