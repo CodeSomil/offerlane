@@ -93,19 +93,25 @@ if [[ "$WHAT" == android || "$WHAT" == all ]]; then
     log="$(mktemp)"
     (cd apps/windows && PATH="$HOME/.cargo/bin:$PATH" timeout 1500 npx -y pnpm@11.28.9 -s tauri android build --debug --target aarch64 --apk --ci) > "$log" 2>&1 || { tail -n 40 "$log"; exit 1; }
     rm -f "$log"
+    # Only ever an emulator: the uninstall below would wipe a real phone's Offerlane data. Reuse a running one, else start the AVD.
+    serial="$("$adb" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')"
     started=""
-    if ! "$adb" get-state >/dev/null 2>&1; then
-      "$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot >/dev/null 2>&1 &
-      started=1; trap '"$adb" emu kill >/dev/null 2>&1 || true' EXIT
+    if [[ -z "$serial" ]]; then
+      port=5584; serial="emulator-$port"
+      "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot >/dev/null 2>&1 &
+      started=1; trap '"$adb" -s "$serial" emu kill >/dev/null 2>&1 || true' EXIT
     fi
+    export ANDROID_SERIAL="$serial"  # every adb call below, and the e2e, use this device only
     timeout 300 "$adb" wait-for-device
     for _ in $(seq 1 100); do [[ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break; sleep 3; done
+    [[ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] || { echo "error: $serial did not finish booting" >&2; exit 1; }
+    # SHORTCUT: arm64 only (Apple Silicon hosts, arm64 AVDs); add x86_64 to --target for an Intel host.
     # A fresh install each run: the e2e starts from an empty store and Keystore entry.
     "$adb" uninstall com.somilmanke.offerlane >/dev/null 2>&1 || true
     "$adb" install apps/windows/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk >/dev/null
     "$adb" shell am start -W -n com.somilmanke.offerlane/.MainActivity >/dev/null
     (cd apps/web && ANDROID_E2E=1 ADB="$adb" timeout 900 npx -y pnpm@11.28.9 -s exec playwright test -c playwright.android.config.ts 2>&1 | tail -n 15; exit "${PIPESTATUS[0]}")
-    [[ -n "$started" ]] && { "$adb" emu kill >/dev/null 2>&1 || true; trap - EXIT; }
+    [[ -n "$started" ]] && { "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true; trap - EXIT; }
   fi
 fi
 APP="build/DerivedData/Build/Products/Debug/Offerlane.app/Contents/MacOS/Offerlane"

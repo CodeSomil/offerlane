@@ -15,23 +15,27 @@ test.describe.configure({ mode: "serial" });
 let device: AndroidDevice, page: Page;
 const errors: string[] = [];
 test.beforeAll(async () => {
-  const [d] = await _android.devices();
-  if (!d) throw new Error("no Android device: start the emulator (scripts/test.sh android)");
+  // Only the gate's emulator (ANDROID_SERIAL, which adb honours too), never a phone that happens to be plugged in.
+  const d = (await _android.devices()).find((x) => x.serial() === process.env.ANDROID_SERIAL);
+  if (!d) throw new Error(`no emulator ${process.env.ANDROID_SERIAL ?? "(ANDROID_SERIAL unset)"}: run scripts/test.sh android`);
   device = d;
   page = await (await device.webView({ pkg: APP })).page();
   page.on("console", (m) => { if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  page.on("pageerror", (e) => errors.push(e.message));
+  // A reload the test itself does (seed) can land while the app's startup IPC (loading the saved key) is in flight; Tauri then
+  // calls back into the torn-down page. That one message is the test's doing, not the app's.
+  page.on("pageerror", (e) => { if (e.message !== "Cannot read properties of undefined (reading 'runCallback')") errors.push(e.message); });
 });
 test.afterAll(async () => { await device?.close(); });
 test.afterEach(() => expect(errors.splice(0)).toEqual([]));
 
 type Ipc = { invoke(cmd: string, args?: object): Promise<unknown> };
 const ipc = (cmd: string, args: object) => page.evaluate(([c, a]) => (window as unknown as { __TAURI_INTERNALS__: Ipc }).__TAURI_INTERNALS__.invoke(c as string, a as object), [cmd, args] as const);
+const sh = (...args: string[]) => execFileSync(ADB, ["shell", ...args]).toString();
 const prefs = () => { try { return execFileSync(ADB, ["exec-out", "run-as", APP, "cat", "shared_prefs/offerlane-secrets.xml"]).toString(); } catch { return ""; } };
 
 test("opens Today from the app's own origin", async () => {
-  await page.goto(HOME);
   await expect(page).toHaveTitle("Today · Offerlane");
+  expect(page.url()).toBe(HOME);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
 });
 
@@ -70,7 +74,7 @@ test("the AI key is sealed by the Android Keystore: round trip, ciphertext only 
 });
 
 test("the page can't reach the Kotlin plugin, desktop commands or other windows' pages", async () => {
-  await expect(ipc("plugin:shell|secretRead", { name: "Offerlane/secret/ai" })).rejects.toThrow();
+  await expect(ipc("plugin:offerlane-android|secretRead", { name: "Offerlane/secret/ai" })).rejects.toThrow(/not allowed/i);
   for (const cmd of ["vault_read", "open_page", "selftest_base", "notify"]) await expect(ipc(cmd, { host: "x.invalid" })).rejects.toThrow();
   for (const url of ["file:///system/etc/hosts", "http://localhost:9001/"]) {
     await page.evaluate((u) => { location.href = u; }, url);
@@ -78,4 +82,11 @@ test("the page can't reach the Kotlin plugin, desktop commands or other windows'
     expect(page.url()).toMatch(/^http:\/\/tauri\.localhost\//);
   }
   expect(errors.splice(0)).toEqual(["Not allowed to load local resource: file:///system/etc/hosts"]);  // the refusal itself
+});
+
+test("a web link the window can't show opens in the browser, and the app stays home", async () => {
+  await page.evaluate(() => { location.href = "https://example.com/offerlane-e2e"; });
+  await expect.poll(() => sh("dumpsys", "activity", "activities").match(/topResumedActivity=.*? ([\w.]+)\//)?.[1], { timeout: 15_000 }).not.toBe(APP);
+  expect(page.url()).toMatch(/^http:\/\/tauri\.localhost\//);
+  sh("am", "start", "-n", `${APP}/.MainActivity`);
 });

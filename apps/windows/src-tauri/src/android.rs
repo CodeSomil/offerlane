@@ -8,7 +8,7 @@ use tauri::Wry;
 static SHELL: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 
 pub fn plugin() -> TauriPlugin<Wry> {
-    Builder::new("shell")
+    Builder::new("offerlane-android")  // not "shell": that is the official tauri-plugin-shell's name
         .setup(|_, api| {
             let h = api.register_android_plugin("com.somilmanke.offerlane", "ShellPlugin")?;
             let _ = SHELL.set(h);
