@@ -271,3 +271,41 @@ test("Review: Copy to Claude leaves out contact details, refuses invented number
   await expect(page.getByText("Drafted with Claude. Led with pricing.")).toBeVisible();
   await axeBoth(page);
 });
+
+test("Interview Prep: role questions, Guard-checked STAR stories kept on this device, mock feedback without invented numbers", async ({ page }) => {
+  const prompts = await fakeLLM(page, (p) => p.startsWith("Draft STAR stories")
+    ? JSON.stringify({ stories: [
+      { title: "Forecasting", bullets: ["e1.1"], s: "", t: "", a: "Built demand forecasting for 1,200 products.", r: "Error fell by 30%." },
+      { title: "Inflated", bullets: ["e1.2"], a: "Led 4 analysts.", r: "Revenue grew 40%." }] })
+    : JSON.stringify({ score: 4, strengths: ["Clear structure.", "You saved $2M."], improve: ["Say what you learned."], followUp: "How did you pick the metric?" }));
+  await seed(page, me);
+  await connect(page, "interview");
+  await expect(page.getByLabel("Interview role")).toHaveValue("Senior Data Scientist");
+  await expect(page.getByText("How do you choose an evaluation metric for a new problem?")).toBeVisible();
+  await axeBoth(page);
+
+  await page.getByRole("button", { name: "STAR Stories" }).click();
+  await page.getByRole("button", { name: "Draft stories from my resume" }).click();
+  await expect(page.getByRole("status")).toHaveText("1 AI draft left out: they added facts your resume doesn't have.");
+  expect(prompts.at(-1)).toContain("[e1.1] Built demand forecasting for 1,200 products, cutting error by 30%. (Senior Data Scientist @ Acme)");
+  await expect(page.getByRole("region", { name: "Story: Forecasting" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Story: Inflated" })).toHaveCount(0);
+  await page.getByLabel("Situation").fill("Stock-outs were common.");
+  await axeBoth(page);
+  await page.reload();
+  await page.getByRole("button", { name: "STAR Stories" }).click();
+  await expect(page.getByLabel("Situation")).toHaveValue("Stock-outs were common.");
+
+  await connect(page, "interview");
+  await page.getByRole("button", { name: "Practise: Tell me about yourself." }).click();
+  await expect(page.getByRole("button", { name: "Get feedback" })).toBeDisabled();
+  await page.getByLabel("Your answer").fill("I lead pricing work at Acme.");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  const fb = page.getByRole("region", { name: "Feedback" });
+  await expect(fb).toContainText("4/5");
+  await expect(fb).toContainText("Clear structure.");
+  await expect(fb).not.toContainText("$2M");
+  await expect(page.getByText("Last score: 4/5 · 1 practised")).toBeVisible();
+  expect(prompts.at(-1)).toMatch(/QUESTION: Tell me about yourself\.\nANSWER: I lead pricing work at Acme\.$/);
+  await axeBoth(page);
+});

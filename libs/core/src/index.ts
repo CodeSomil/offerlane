@@ -16,3 +16,4 @@ export * from "./posting.js";
 export * from "./apply.js";
 export * from "./cdp.js";
 export * from "./applySelfTest.js";
+export * from "./interview.js";

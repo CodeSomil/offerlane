@@ -1,3 +1,4 @@
+import { Interview } from "./Interview.js";
 import { useEffect, useRef, useState } from "react";
 import { GROUPS, ITEMS, viewFromHash, type ViewId } from "./nav.js";
 import { ConnectAI } from "./ConnectAI.js";
@@ -45,7 +46,7 @@ export function App() {
       </nav>
       <main id="main">
         <h1 ref={h1} tabIndex={-1}>{item.title}</h1>
-        {view === "home" ? <Today /> : view === "connectAI" ? <ConnectAI /> : view === "resumes" ? <Onboarding /> : view === "find" ? <Discover /> : view === "applications" ? <Pipeline /> : view === "review" ? <Review /> : view === "settings" ? <Settings />
+        {view === "home" ? <Today /> : view === "connectAI" ? <ConnectAI /> : view === "resumes" ? <Onboarding /> : view === "find" ? <Discover /> : view === "applications" ? <Pipeline /> : view === "review" ? <Review /> : view === "settings" ? <Settings /> : view === "interview" ? <Interview />
           : <p className="muted">Coming soon on the web. Use the Mac app for {item.title} for now.</p>}
       </main>
     </div>

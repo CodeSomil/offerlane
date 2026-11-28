@@ -83,13 +83,7 @@ public enum InterviewPrep {
         let src = Array(bullets(resume).prefix(40))
         guard !src.isEmpty else { return StoryResult(stories: [], dropped: 0, note: "Your resume has no bullet points to build stories from. Add one on the Resumes screen.") }
         guard let ai else { return StoryResult(stories: fallback(src), dropped: 0, note: "No AI is connected, so each story starts from one resume bullet. Fill in the rest, or connect an AI.") }
-        let list = src.map { "[\($0.id)] \($0.text) (\($0.heading))" }.joined(separator: "\n")
-        let prompt = """
-        Draft STAR stories for interviews from these resume bullets. Use ONLY facts in the bullets you cite; never add numbers, tools, employers or outcomes.
-        Return JSON {"stories":[{"title":"short","bullets":["ids you used"],"s":"situation","t":"task","a":"action","r":"result"}]}, at most 6 stories. Leave a field "" if the bullets don't say.
-        BULLETS:
-        \(list)
-        """
+        let list = storyList(src), prompt = storyPrompt(list)
         do {
             let d = try await ai.cachedJSON(LLMRequest(prompt: prompt, maxTokens: 1800), key: ai.cacheKey("star-v1", [list]), kind: "star", as: Drafts.self)
             let kept = guarded(d, src)
@@ -98,6 +92,16 @@ public enum InterviewPrep {
         } catch {
             return StoryResult(stories: fallback(src), dropped: 0, note: "The AI couldn't draft stories (\(error.localizedDescription)). Each story starts from one resume bullet instead.")
         }
+    }
+
+    static func storyList(_ src: [SourceBullet]) -> String { src.map { "[\($0.id)] \($0.text) (\($0.heading))" }.joined(separator: "\n") }
+    static func storyPrompt(_ list: String) -> String {
+        """
+        Draft STAR stories for interviews from these resume bullets. Use ONLY facts in the bullets you cite; never add numbers, tools, employers or outcomes.
+        Return JSON {"stories":[{"title":"short","bullets":["ids you used"],"s":"situation","t":"task","a":"action","r":"result"}]}, at most 6 stories. Leave a field "" if the bullets don't say.
+        BULLETS:
+        \(list)
+        """
     }
 
     static func guarded(_ d: Drafts, _ src: [SourceBullet]) -> [StarStory] {
@@ -122,18 +126,26 @@ public enum InterviewPrep {
         src.prefix(8).map { StarStory(title: $0.heading, action: $0.text, bulletIds: [$0.id]) }
     }
 
-    /// One AI call scoring a practice answer. Feedback lines that bring in numbers the user didn't say are dropped.
-    public static func feedback(question: String, answer: String, role: String, ai: AI) async throws -> MockFeedback {
-        let prompt = """
+    static func feedbackPrompt(question: String, answer: String, role: String) -> String {
+        """
         Give interview feedback as a fair, encouraging interviewer for a "\(role)" role. Judge structure (STAR), relevance and clarity. Don't invent facts about the candidate.
         Return JSON {"score":1-5,"strengths":["..."],"improve":["..."],"followUp":"one follow-up question"}.
         QUESTION: \(question)
         ANSWER: \(answer)
         """
-        let f = try await ai.json(LLMRequest(prompt: prompt, maxTokens: 600), as: MockFeedback.self)
+    }
+
+    /// Feedback lines that bring in numbers or links the user didn't say are dropped; the score is clamped to 1...5.
+    static func checked(_ f: MockFeedback, question: String, answer: String, role: String) -> MockFeedback {
         let source = question + "\n" + answer + "\n" + role
         let ok = { (s: String) in !s.isEmpty && Guard.check(s, source: source).ok && SkillPlanner.noLinks(s) }
         return MockFeedback(score: min(max(f.score, 1), 5), strengths: f.strengths.map(Text.collapse).filter(ok).prefix(3).map { $0 },
                             improve: f.improve.map(Text.collapse).filter(ok).prefix(3).map { $0 }, followUp: ok(Text.collapse(f.followUp)) ? Text.collapse(f.followUp) : "")
+    }
+
+    /// One AI call scoring a practice answer.
+    public static func feedback(question: String, answer: String, role: String, ai: AI) async throws -> MockFeedback {
+        let f = try await ai.json(LLMRequest(prompt: feedbackPrompt(question: question, answer: answer, role: role), maxTokens: 600), as: MockFeedback.self)
+        return checked(f, question: question, answer: answer, role: role)
     }
 }
