@@ -63,9 +63,9 @@ struct OfferlaneApp: App {
             OpenMainWindowButton()
             Button("Quit Offerlane") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
-            // The lane glyph, with a count when something is waiting.
+            // The Offerlane mark as a template glyph, with a count when something is waiting.
             HStack(spacing: 2) {
-                Image(systemName: "road.lanes")
+                Image(nsImage: OfferlaneMark.template())
                 if model.reviewCount > 0 { Text("\(model.reviewCount)").monospacedDigit() }
             }
             .accessibilityLabel(model.reviewCount > 0 ? "Offerlane, \(model.reviewCount) waiting" : "Offerlane")
