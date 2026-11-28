@@ -1,3 +1,10 @@
+# v4 brand refresh: Orbit
+
+- **New mark, Orbit:** a ring that opens toward what's next, and the offer dot waiting just past the gap. It replaces the old mark everywhere: the Mac app (sidebar, sign-in, splash, menu bar), the app icons for Mac, iOS, Windows and Android (adaptive icon), the web app, the Chrome extension and the favicon.
+- **A new splash:** the ring draws itself and the dot settles into the opening. With Reduce Motion on you see the finished mark at once.
+- **Fixed:** installers built with `scripts/package.sh` now keep the microphone permission that voice mock interviews need.
+- Brand files and rules are in `Branding/README.md`.
+
 # Offerlane 0.3.0
 
 *Your lane to what's next.* Offerlane is your private career companion. Find the right roles, close skill gaps, tailor your applications, prepare for interviews and negotiate offers. You stay in control, and nothing is sent without your approval.

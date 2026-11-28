@@ -187,6 +187,7 @@ A simplified view. Email replies move cards for you, and every move can be undon
 | <img src="docs/screenshots/readme-skills-light.png" alt="Skill gaps" width="420"><br>**Skill gaps.** Which skills the roles you want ask for, counted from real postings, with a learning plan from verified links. | <img src="docs/screenshots/readme-goals-light.png" alt="Goals and career paths" width="420"><br>**Goals.** One-, three- and five-year paths and pivot options, with readiness for each. |
 | <img src="docs/screenshots/readme-interview-prep-light.png" alt="Interview prep" width="420"><br>**Interview prep.** Questions for the role, a STAR story bank built only from your résumé, and a mock interviewer you can speak to. | <img src="docs/screenshots/readme-resumes-light.png" alt="Résumés and résumé health" width="420"><br>**Résumés.** Several versions, a health and ATS check per role, and LinkedIn and portfolio tips. |
 | <img src="docs/screenshots/readme-connect-ai-light.png" alt="Connect AI" width="420"><br>**Connect AI.** One recommended option, more under "More options". Each says what it does with your data before you connect. | <img src="docs/screenshots/setup-center-dark.png" alt="Setup Center" width="420"><br>**Setup Center.** Checks your AI, internet, storage and Mac, and fixes problems with one click. |
+| <img src="docs/screenshots/web-pipeline-light.png" alt="Web app Pipeline" width="420"><br>**Web app.** Today, Discover, Pipeline and Interview Prep in any browser, with the same rules as the Mac app. Sign in to sync, end-to-end encrypted. | <img src="docs/screenshots/readme-splash-dark.png" alt="The Orbit splash" width="420"><br>**Orbit.** The ring draws itself and the offer dot settles into the opening when the app starts; with Reduce Motion on it shows the finished mark at once. |
 
 ## Install
 
@@ -263,19 +264,20 @@ Read the [privacy policy](docs/PRIVACY.md), the [terms](docs/TERMS.md) (both sti
 
 ## Quality
 
-`scripts/test.sh all` runs every suite. Latest full run, 2026-11-28:
+`scripts/test.sh all` runs every suite. Latest run, 2026-11-28 (each suite on its own), plus a full end-to-end pass from a clean state in [`docs/v4/E2E_REPORT.md`](docs/v4/E2E_REPORT.md):
 
 | Suite | Result |
 |---|---|
-| Swift engine (OfferlaneCore) | 368 tests passed, 6 opt-in tests skipped |
+| Swift engine (OfferlaneCore) | 377 tests passed, 6 opt-in tests skipped |
 | Shared TypeScript core (`libs/core`) | 71 passed, with the same fixtures as the Swift engine |
-| API (`apps/api`) against real Postgres | 143 passed, contract drift check clean |
+| API (`apps/api`) against real Postgres | 150 passed, contract drift check clean |
 | Web app unit and end-to-end, with accessibility checks | 32 and 27 passed, no serious or critical findings |
-| Extension, Windows shell | 14 and 21 passed, plus 2 browser tests |
-| Mac app UI tests, apply self-test on mock sites | all passed, 14 of 14 |
+| Extension, Windows shell | 14 and 21 passed, 2 extension browser tests, 10 Rust tests |
+| Mac app UI tests, each class on its own | 43 passed in 22 classes |
+| Apply self-test on mock career sites | 14 of 14, and it never submits |
 | iOS companion on a simulator | 23 engine tests and 4 UI tests passed |
-| Android shell on an emulator | passed, with the privacy gate on the release build |
-| Load test, one vCPU, 20,000 jobs | 50 requests a second for 60 seconds, 99th percentile 11 ms, no errors |
+| Android shell on an emulator | 7 passed, with the privacy gate on the release build |
+| Load test, one vCPU, 20,000 jobs | 50 requests a second for 60 seconds, 95th percentile 8 ms, 99th 11 ms, no errors |
 | Also on every run | colour contrast, secret scan, brand check, privacy gate, package dry run |
 
 [`docs/TESTING.md`](docs/TESTING.md) has the clean-machine checklist.

@@ -60,6 +60,8 @@ Screenshots are in [`docs/v4/e2e/`](e2e/), named by step (`01-…` to `18-…`).
 1. **The packaged app lost the microphone entitlement** (step 12). `scripts/package.sh` re-signed the app without `--entitlements` and then required it to have none. A DMG or PKG build therefore ran under the hardened runtime without `com.apple.security.device.audio-input`, so dictation would be refused. Fix (`57d7dcc`): sign with `App/Offerlane.entitlements` and check that the signed set equals exactly that file. The dry-run test now requires it on both the signed and ad-hoc paths, and the real package was rebuilt and checked.
 2. **No test covered Reduce Motion or the minimum window** (step 11). Added `LaunchTests.testReduceMotionSplashAndMinimumWindow` (`3a18dff`), with test hooks `OFFERLANE_REDUCE_MOTION` and `OFFERLANE_WINDOW=min` (Debug only).
 
+3. **The minimum-window test left a small saved window size behind.** The Debug app shares its bundle id (and so its preferences domain) with a real install, and the window frame autosave kept the 1000 x 692 size. The next README screenshot run then opened small, and the Setup Center cards fell below the fold (6 UI failures). Fix (`d580cee`): the test hook switches the frame autosave off before resizing. The one saved key was deleted with the owner's approval. Re-run: the test leaves the saved frame at the default 1240 x 820, and the screenshot run passed.
+
 Also fixed while replacing the mark: the Orbit geometry test showed the first clear-space box let the anti-aliased ring touch the edge at 16 px. The box was widened before commit.
 
 ## Intermittent, not code defects
@@ -71,4 +73,5 @@ Also fixed while replacing the mark: the Orbit geometry test showed the first cl
 - **Driving the built app by hand and screenshots outside XCUITest.** This terminal has no Screen Recording permission (`screencapture`: "could not create image from display"). So the About window, the Dock icon and the menu bar item were not checked by eye. Every Mac screenshot here comes from XCUITest.
 - **The Release app with a test profile.** The data-folder override is compiled out of Release builds by design, so running the Release app would have opened the real data folder. Journeys ran on the Debug build of the same commit. The Release build was checked by packaging, signature, entitlements and the privacy gate.
 - **Real dictation, Developer ID signing, notarisation, real Stripe payments, a real phone.** These need human accounts or devices (see `OFFERLANE_V4.md` human blockers).
+- **Rendering the five README mermaid diagrams locally.** Running the mermaid CLI was not allowed in this session. They are unchanged from the last review, and GitHub renders them on the pull request page.
 - **Connect AI against a mock HTTP provider or Ollama on the Mac.** The UI tests use the built-in fake AI. Provider request shapes are tested in core.
