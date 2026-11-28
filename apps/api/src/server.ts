@@ -2,6 +2,7 @@ import "./otel.js"; // first: tracing must start before pg and http load (off un
 import pg from "pg";
 import { dbCredits, openRouter, type ManagedAI } from "./ai.js";
 import { buildApp } from "./app.js";
+import { stripe, stripeKeyAllowed, type Billing } from "./billing.js";
 import { dbUsers, discover } from "./auth.js";
 import { dbIdempotency } from "./idempotency.js";
 import { dbJobs } from "./jobs.js";
@@ -35,4 +36,14 @@ if (process.env.MANAGED_AI === "1") {
   if (!Number.isFinite(markup) || markup < 0 || markup > 5) throw new Error("AI_MARKUP must be a number from 0 to 5");
   ai = { credits: dbCredits(pool), markup, ...openRouter(need("OPENROUTER_SERVER_KEY")) };
 }
-await buildApp({ webOrigins, ai, auth, users: dbUsers(pool), sync: dbSync(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool), limits: dbLimits(pool), ready: dbReady(probePool), logStream: process.stdout }).listen({ port, host });
+// Billing (P5.4): needs managed AI. A live Stripe key is refused until the legal review is done (LEGAL_APPROVED=1).
+// BILLING_RETURN_URL: the web app page Checkout sends the buyer back to (?credits=done|cancelled is appended).
+let billing: Billing | undefined;
+if (ai && process.env.STRIPE_SECRET_KEY) {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!stripeKeyAllowed(key, process.env.LEGAL_APPROVED === "1")) throw new Error("STRIPE_SECRET_KEY must be a test key (sk_test_/rk_test_) until LEGAL_APPROVED=1");
+  const back = new URL(need("BILLING_RETURN_URL"));
+  if (back.protocol !== "https:" && back.hostname !== "localhost") throw new Error("BILLING_RETURN_URL must be https");
+  billing = stripe(key, back.origin + back.pathname, need("STRIPE_WEBHOOK_SECRET"));
+}
+await buildApp({ webOrigins, ai, billing, auth, users: dbUsers(pool), sync: dbSync(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool), limits: dbLimits(pool), ready: dbReady(probePool), logStream: process.stdout }).listen({ port, host });

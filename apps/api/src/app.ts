@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { aiRoutes, type ManagedAI } from "./ai.js";
+import { billingRoutes, stripeWebhook, type Billing } from "./billing.js";
 import { verifyBearer, type AuthConfig, type UserLookup } from "./auth.js";
 import { idempotencyHooks, type IdempotencyStore } from "./idempotency.js";
 import { jobRoutes, type JobSearch } from "./jobs.js";
@@ -16,10 +17,11 @@ declare module "fastify" {
 // ready omitted = /readyz always ready (tests; server.ts always sets it).
 // idempotency / limits omitted = Idempotency-Key ignored / no rate limits (server.ts always sets both).
 // ai omitted = managed AI credits off (both /v1/ai routes answer 404 not_enabled).
+// billing omitted (or ai omitted) = no purchases (/v1/billing/checkout and /stripe/webhook answer 404 not_enabled).
 // webOrigins: the exact origins (scheme://host[:port]) of the Offerlane web app allowed to call the API from a browser.
 //   Omitted or empty = no CORS headers at all (browsers then refuse every cross-origin call).
 export type AppDeps = {
-  webOrigins?: readonly string[]; auth: AuthConfig; users: UserLookup; sync: SyncStore; jobs?: JobSearch; idempotency?: IdempotencyStore; ai?: ManagedAI | undefined; limits?: RateLimiter; ready?: () => Promise<boolean>; logStream?: NodeJS.WritableStream;
+  webOrigins?: readonly string[]; auth: AuthConfig; users: UserLookup; sync: SyncStore; jobs?: JobSearch; idempotency?: IdempotencyStore; ai?: ManagedAI | undefined; billing?: Billing | undefined; limits?: RateLimiter; ready?: () => Promise<boolean>; logStream?: NodeJS.WritableStream;
 };
 
 // Fastify's request logs carry no headers or bodies; this is the backstop for anything a handler logs by mistake.
@@ -64,6 +66,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const ok = deps.ready ? await deps.ready().catch(() => false) : true;
     return ok ? { ok: true } : reply.code(503).send({ error: "not_ready" });
   });
+  // Credits can only be bought where they can be spent.
+  const billing = deps.ai ? deps.billing : undefined;
+  stripeWebhook(app, billing, deps.ai?.credits);
 
   // Everything under /v1 needs a valid token from the configured OIDC issuer.
   app.register(async (v1) => {
@@ -84,6 +89,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     syncRoutes(v1, deps.sync);
     if (deps.jobs) jobRoutes(v1, deps.jobs);
     aiRoutes(v1, deps.ai);
+    billingRoutes(v1, billing);
   }, { prefix: "/v1" });
   return app;
 }

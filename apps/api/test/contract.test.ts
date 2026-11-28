@@ -3,6 +3,7 @@
 import { apiClient } from "@offerlane/contract";
 import spec from "@offerlane/contract/openapi.json" with { type: "json" };
 import pg from "pg";
+import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { dbCredits, MODELS, type ManagedAI } from "../src/ai.js";
@@ -34,6 +35,7 @@ const validator = (s: Schema) => z.fromJSONSchema(strict(s) as Schema);
 
 const all = Object.entries(paths).flatMap(([p, ops]) => Object.entries(ops).flatMap(([m, op]) => Object.keys(op.responses).map((st) => `${m.toUpperCase()} ${p} ${st}`)));
 const seen = new Set<string>();
+let stripeDown = "";
 
 type Result = { response: Response; data?: unknown; error?: unknown };
 /** Checks one real response against the spec entry for (method, path, status) and records it as covered.
@@ -93,6 +95,8 @@ describe.skipIf(!adminUrl)("contract (real HTTP, Postgres)", () => {
       upstream: async (_m, _s, prompt) => { if (prompt === "fail") throw new Error("down"); return { text: "{}", promptTokens: 10, completionTokens: 5, costUsd: null }; } };
     app = buildApp({
       ready: async () => !down && ready(), ai,
+      // Fake Stripe: the user "stripe-down" makes Checkout fail.
+      billing: { webhookSecret: "whsec_c", checkout: async (u) => { if (u === stripeDown) throw new Error("stripe 500"); return "https://checkout.stripe.com/c/pay/cs_test_c"; } },
       auth: { issuer, audience, jwks: iss.jwks }, users: dbUsers(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool),
       // A tiny api bucket so one user can be driven into a 429; the others keep the real rules.
       limits: dbLimits(pool, { ...DEFAULT_RULES, api: { capacity: 2, perSecond: 0.001 } }),
@@ -187,6 +191,39 @@ describe.skipIf(!adminUrl)("contract (real HTTP, Postgres)", () => {
     const o = apiClient(offBase, { headers: { authorization: `Bearer ${await iss.sign({ sub: "payer" })}` } });
     await check("GET", "/v1/ai/credits", (await o.GET("/v1/ai/credits")));
     await check("POST", "/v1/ai/chat", (await o.POST("/v1/ai/chat", { body })));
+    await off.close();
+  });
+
+  test("billing checkout and every error", async () => {
+    const c = await as("buyer");
+    const ok = await c.POST("/v1/billing/checkout", { body: { pack: "usd5" } });
+    expect(ok.data).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_test_c" });
+    await check("POST", "/v1/billing/checkout", ok);
+    await check("POST", "/v1/billing/checkout", (await c.POST("/v1/billing/checkout", { body: { pack: "usd1" as "usd5" } }))); // 400
+    await check("POST", "/v1/billing/checkout", await fetch(`${base}/v1/billing/checkout`, {
+      method: "POST", headers: { authorization: `Bearer ${await iss.sign({ sub: "buyer" })}`, "content-type": "application/xml" }, body: "x",
+    })); // 415
+    stripeDown = (await c.GET("/v1/me")).data!.id;
+    await check("POST", "/v1/billing/checkout", (await c.POST("/v1/billing/checkout", { body: { pack: "usd5" } }))); // 502
+    stripeDown = "";
+    const hook = (body: string, sig: string, type = "application/json") => fetch(`${base}/stripe/webhook`, { method: "POST", headers: { "content-type": type, "stripe-signature": sig }, body });
+    const t = Math.floor(Date.now() / 1000);
+    const sig = (b: string) => `t=${t},v1=${createHmac("sha256", "whsec_c").update(`${t}.${b}`).digest("hex")}`;
+    const ev = JSON.stringify({ type: "charge.succeeded" });
+    await check("POST", "/stripe/webhook", await hook(ev, sig(ev))); // 200
+    await check("POST", "/stripe/webhook", await hook(ev, "t=1,v1=00")); // 400
+    await check("POST", "/stripe/webhook", await hook("x", sig("x"), "text/plain")); // 415
+    // A paid session for a user whose ledger write fails with something other than "user gone": 500, so Stripe retries.
+    const paid = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_test_500", payment_status: "paid", client_reference_id: stripeDown, metadata: { userId: stripeDown, pack: "usd5" }, amount_total: 500, currency: "usd" } } });
+    await pool.query("CREATE FUNCTION fail_ledger() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'down'; END $$");
+    await pool.query("CREATE TRIGGER fail_ledger BEFORE INSERT ON credit_ledger FOR EACH ROW EXECUTE FUNCTION fail_ledger()");
+    await check("POST", "/stripe/webhook", await hook(paid, sig(paid))); // 500
+    await pool.query("DROP TRIGGER fail_ledger ON credit_ledger; DROP FUNCTION fail_ledger()");
+    const off = buildApp({ auth: { issuer, audience, jwks: iss.jwks }, users: memoryUsers(), sync: memorySync() });
+    const offBase = await off.listen({ port: 0, host: "127.0.0.1" });
+    const o = apiClient(offBase, { headers: { authorization: `Bearer ${await iss.sign({ sub: "buyer" })}` } });
+    await check("POST", "/v1/billing/checkout", (await o.POST("/v1/billing/checkout", { body: { pack: "usd5" } }))); // 404
+    await check("POST", "/stripe/webhook", await fetch(`${offBase}/stripe/webhook`, { method: "POST", headers: { "content-type": "application/json", "stripe-signature": "x" }, body: "{}" })); // 404
     await off.close();
   });
 

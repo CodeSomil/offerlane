@@ -33,6 +33,10 @@ export const AiChatBody = z.strictObject({
   prompt: z.string().min(1).max(200_000),
   maxTokens: z.int().min(1).max(8000),
 });
+/** Credit packs (v4 P5.4): the server maps each to its price; the client never sends an amount. */
+export const PACKS = ["usd5", "usd10", "usd20"] as const;
+export type Pack = (typeof PACKS)[number];
+export const BillingCheckoutBody = z.strictObject({ pack: z.enum(PACKS) });
 
 // Responses. Error codes are a closed list per response: a new code is an API change (old clients can't decode it).
 const errorBody = <const C extends readonly [string, ...string[]]>(codes: C) => z.object({ error: z.enum(codes) });
@@ -48,6 +52,7 @@ export const Job = z.object({
 export const JobPage = z.object({ items: z.array(Job), next: z.string().nullable() }).openapi("JobPage");
 const micro = z.int().openapi({ description: "Micro-dollars (1 USD = 1000000)." });
 export const AiCredits = z.object({ balanceMicroUsd: micro, models: z.array(z.string()) }).openapi("AiCredits");
+export const BillingCheckout = z.object({ url: z.string().openapi({ description: "Stripe Checkout page; open it in the browser." }) }).openapi("BillingCheckout");
 export const AiChatResult = z.object({ text: z.string(), costMicroUsd: micro, balanceMicroUsd: micro }).openapi("AiChatResult");
 
 /** Fastify's ajv takes JSON Schema; "input" keeps defaulted fields optional (limit). */
@@ -125,6 +130,31 @@ export function openapiDocument() {
       415: err("Body is not JSON.", ["unsupported_media_type"]),
       502: err("The AI provider failed; nothing was charged.", ["upstream_failed"]),
       ...authed,
+    },
+  });
+  r.registerPath({
+    method: "post", path: "/v1/billing/checkout", operationId: "billingCheckout", security,
+    description: "Starts a Stripe Checkout for a credit pack. Credits arrive once Stripe confirms payment (webhook), not on return. Idempotency-Key is ignored here.",
+    request: { body: { content: { "application/json": { schema: BillingCheckoutBody } } } },
+    responses: {
+      200: json(BillingCheckout, "The Checkout page to open."),
+      400: err("Bad body or unknown pack.", ["bad_request"]),
+      404: err("Purchases are off on this server.", ["not_enabled"]),
+      415: err("Body is not JSON.", ["unsupported_media_type"]),
+      502: err("Stripe failed; nothing was charged.", ["upstream_failed"]),
+      ...authed,
+    },
+  });
+  r.registerPath({
+    method: "post", path: "/stripe/webhook", operationId: "stripeWebhook",
+    description: "Called by Stripe only; the Stripe-Signature header (HMAC of the raw body) is the auth. A paid Checkout Session grants its pack once.",
+    request: { headers: z.object({ "stripe-signature": z.string() }), body: { content: { "application/json": { schema: z.object({ type: z.string() }).loose() } } } },
+    responses: {
+      200: json(z.object({ received: z.literal(true) }), "Accepted (also for events that grant nothing)."),
+      400: err("Missing, wrong or stale signature, or a body that isn't JSON.", ["bad_signature", "bad_request"]),
+      404: err("Purchases are off on this server.", ["not_enabled"]),
+      415: err("Body is not JSON.", ["unsupported_media_type"]),
+      500: err("Internal error; Stripe retries.", ["internal"]),
     },
   });
   return new OpenApiGeneratorV31(r.definitions).generateDocument({

@@ -52,7 +52,7 @@ describe.skipIf(!adminUrl)("restore drill", () => {
   test("a restore into an empty database matches the source table by table", async () => {
     const { stdout } = await restoreInto();
     expect(stdout).toMatch(/^restore drill OK: \d+ tables, [1-9]\d* sequences, [1-9]\d* rows match/);
-  });
+  }, 30_000); // pg_dump + pg_restore through docker exec take > 5 s while the other DB suites run in parallel
 
   test("a restore that lost or changed rows fails", async () => {
     for (const sql of ["DELETE FROM jobs", "UPDATE sync_blobs SET ciphertext = '\\x00'", "DELETE FROM pgboss.job", "SELECT setval('job_sources_id_seq', 1000)"]) {
