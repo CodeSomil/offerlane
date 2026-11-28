@@ -52,6 +52,11 @@ struct AIEngineChooser: View {
                 ForEach(Array(options.prefix(1).enumerated()), id: \.offset) { i, o in
                     card(o, badge: "Recommended").accessibilityIdentifier("provider.recommended.\(i)")
                 }
+                if let c = model.credits {
+                    ProviderCard(selected: model.provider == .managed, logo: nil, symbol: "creditcard", title: "Offerlane credits",
+                                 detail: "No key needed. Paid from your Offerlane balance (\(c.dollars) left).", badge: nil, cost: ("Paid", .secondary)) { select(.managed) }
+                        .accessibilityIdentifier("provider.managed")
+                }
             }
             .accessibilityElement(children: .contain).accessibilityLabel("Recommended AI option")
             let rest = Array(options.dropFirst(1))
@@ -80,6 +85,7 @@ struct AIEngineChooser: View {
                     case .anthropic: APIKeyPanel(model: model)
                     case .ollama: OllamaPanel(model: model)
                     case .apiKey: KeyProviderPanel(model: model)
+                    case .managed: ManagedPanel(model: model)
                     case .none: EmptyView()
                     }
                     // The key panel shows its own provider's note.
@@ -93,7 +99,9 @@ struct AIEngineChooser: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .task { model.providerChanged() }
+        .task { model.providerChanged(); await model.refreshCredits() }
+        // Back from Stripe Checkout (or Settings → Sync sign-in): the balance and the offer are read again.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await model.refreshCredits() } }
     }
 
     private func card(_ o: FirstRun.Option, badge: String?) -> some View {
@@ -457,6 +465,46 @@ private struct KeyProviderPanel: View {
     }
 
     private func connect() { Task { await model.testConnection() } }
+}
+
+/// Offerlane credits (P5.5): pick a curated model, buy a pack in the browser, connect. No key; the cloud sign-in pays.
+private struct ManagedPanel: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Shown before Connect: this is when resume text could start passing through Offerlane's server (D3).
+            StatusLine(kind: .info, text: "Privacy: with Offerlane credits, the text of each AI request (such as your resume and a job posting) passes through Offerlane's server to OpenRouter with zero-retention routing. The server doesn't store or log it; it records only what each call cost.")
+                .accessibilityIdentifier("managed.privacy")
+            if let c = model.credits {
+                HStack {
+                    Text("Balance: \(c.dollars)").font(DS.Font.headline).accessibilityIdentifier("managed.balance")
+                    Spacer()
+                    Button("Refresh Balance") { Task { await model.refreshCredits() } }
+                }
+                HStack(alignment: .top, spacing: DS.Space.m) {
+                    ForEach(model.managedPicks) { p in
+                        ProviderCard(selected: model.managedSelected?.id == p.id, logo: nil, symbol: "creditcard", title: KeyProviderPanel.title(p),
+                                     detail: "\(p.use)\n\(p.privacy)", badge: nil, cost: nil) { model.managedPick = p.id; model.connectedProvider = nil }
+                            .accessibilityIdentifier("managed.pick.\(p.tier.rawValue)")
+                    }
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    ForEach(ManagedClient.packs, id: \.id) { pack in
+                        Button("Buy \(pack.label)") { Task { await model.buyCredits(pack.id) } }.accessibilityIdentifier("managed.buy.\(pack.id)")
+                    }
+                    // SHORTCUT: no credit terms are linked yet; the legal text (terms, refunds) is a human blocker before anyone is charged (P5 gate).
+                    Text("Opens Stripe in your browser. Each call is paid at the model's live price.").font(.caption).foregroundStyle(DS.Palette.textSecondary)
+                }
+                Button("Connect") { Task { await model.testConnection() } }
+                    .buttonStyle(.dsPrimary).disabled(model.managedSelected == nil || model.connectionTesting)
+                    .accessibilityIdentifier("managed.connect")
+            } else {
+                StatusLine(kind: .info, text: "Sign in in Settings → Sync to use Offerlane credits.")
+            }
+            if let e = model.managedError { ErrorRow(text: e, action: "Try Again") { Task { await model.refreshCredits() } } }
+        }
+    }
 }
 
 private struct OllamaPanel: View {

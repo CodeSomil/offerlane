@@ -12,7 +12,7 @@ final class CloudSync {
     var busy = false
     var error: String?
     let config = CloudConfig.load()
-    static let sessionAccount = "cloud-session"
+    static let sessionAccount = CloudSession.keychainAccount
 
     func session(_ kc: Keychain) -> CloudSession? {
         kc.get(account: Self.sessionAccount).flatMap { try? JSONDecoder().decode(CloudSession.self, from: Data($0.utf8)) }.flatMap { $0.isValid ? $0 : nil }

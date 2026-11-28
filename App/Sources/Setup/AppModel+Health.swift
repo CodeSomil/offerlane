@@ -18,7 +18,7 @@ extension AppModel {
         await autoStartOllama()
         Task.detached(priority: .background) { await Self.refreshRegistryIfDue() }
         let account = settings.provider == .apiKey ? Keychain.Account.provider(settings.providerID) : Keychain.Account.anthropicKey
-        let keySaved = keychain.get(account: account).map { !$0.isEmpty } ?? false
+        let keySaved = settings.provider == .managed ? ManagedClient.token(keychain) != nil : keychain.get(account: account).map { !$0.isEmpty } ?? false
         var facts = await Health.gather(settings: settings, apiKeySaved: keySaved, testAI: Self.isUITest)
         Self.applyTestOverrides(&facts)
         health = Health.evaluate(facts)

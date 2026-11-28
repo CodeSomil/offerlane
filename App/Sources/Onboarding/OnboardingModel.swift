@@ -100,6 +100,10 @@ final class OnboardingModel {
     @ObservationIgnored var longTask: Task<Void, Never>?
     /// The provider + settings that passed the connection test.
     var connectedProvider: AppSettings.Provider?
+    // Offerlane credits (P5.5): offered only while signed in to the cloud and the server answers GET /v1/ai/credits.
+    var credits: ManagedClient.Credits?
+    var managedPick = ""
+    var managedError: String?
 
     // Step 2: resumes
     var uploads: [ResumeUpload] = []
@@ -140,6 +144,7 @@ final class OnboardingModel {
         let s = app.settings
         if s.provider != .none { provider = s.provider }
         if s.provider == .ollama, !s.modelSmart.isEmpty { ollamaModel = s.modelSmart }
+        if s.provider == .managed { managedPick = s.modelSmart }
         if s.provider == .apiKey {
             keySpecID = s.providerID; keyModel = s.modelSmart; keyBaseURL = s.baseUrl
             keyAccountID = Re.first("/accounts/([0-9a-fA-F]+)/", s.baseUrl) ?? ""
@@ -350,6 +355,7 @@ final class OnboardingModel {
         case .apiKey: await connectKey(); return
         case .anthropic: client = apiKey.isEmpty ? nil : AnthropicClient(apiKey: apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
         case .ollama: await connectOllama(); return
+        case .managed: client = managedSelected.flatMap { managedClient($0) }
         case .none: client = nil
         }
         guard let client else { connectionError = "Finish the steps above first."; return }
@@ -557,6 +563,30 @@ final class OnboardingModel {
 
     var ollamaHasModel: Bool { ollamaModels.contains { $0 == ollamaModel || $0 == ollamaModel + ":latest" } }
 
+    // MARK: Offerlane credits (P5.5)
+
+    /// The curated picks the server lists; the saved or first one is selected.
+    var managedPicks: [ProviderSpec.Pick] { credits.map(ManagedClient.picks) ?? [] }
+    var managedSelected: ProviderSpec.Pick? { managedPicks.first { $0.id == managedPick } ?? managedPicks.first }
+
+    private func managedClient(_ p: ProviderSpec.Pick? = nil) -> ManagedClient? {
+        guard let kc = app?.keychain, ManagedClient.token(kc) != nil else { return nil }
+        return ManagedClient(api: CloudConfig.load().api, modelFast: p?.fast ?? p?.id ?? "", modelSmart: p?.id ?? "", token: { ManagedClient.token(kc) })
+    }
+
+    /// Reads the balance; signed out, off on this server or unreachable all mean "not offered" (an error is kept for the panel).
+    func refreshCredits() async {
+        guard !AppModel.isUITest, let c = managedClient() else { credits = nil; return }
+        do { credits = try await c.credits(); managedError = nil }
+        catch { managedError = error.plainMessage; if provider != .managed { credits = nil } }
+    }
+
+    /// Opens Stripe Checkout for a pack in the browser; the balance refreshes when Offerlane is active again.
+    func buyCredits(_ pack: String) async {
+        guard let c = managedClient() else { managedError = "Sign in in Settings → Sync to buy credits."; return }
+        do { NSWorkspace.shared.open(try await c.checkout(pack: pack)); managedError = nil } catch { managedError = error.plainMessage }
+    }
+
     /// Saves the connected AI as the one Offerlane uses, or (`asBackup`) adds it after the others as a fallback.
     func saveAI(asBackup: Bool = false) {
         guard let app else { return }
@@ -568,6 +598,9 @@ final class OnboardingModel {
             try? app.keychain.set(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), account: Keychain.Account.anthropicKey)
             s.modelFast = AnthropicClient.defaultFast; s.modelSmart = AnthropicClient.defaultSmart
         case .ollama: s.modelFast = ollamaModel; s.modelSmart = ollamaModel; s.baseUrl = ""
+        case .managed:
+            guard let p = managedSelected else { return }
+            s.providerID = ""; s.modelSmart = p.id; s.modelFast = p.fast ?? p.id; s.baseUrl = ""
         case .apiKey:
             guard let c = keyConfig else { return }
             s.providerID = c.providerID; s.modelFast = fastModel(for: c.model); s.modelSmart = c.model; s.baseUrl = c.baseURL ?? ""

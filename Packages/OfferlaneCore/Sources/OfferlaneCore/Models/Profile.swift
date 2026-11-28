@@ -160,7 +160,7 @@ public struct SearchConfig: Codable, Hashable, Sendable {
 
 /// App settings that are not secrets (secrets live only in Keychain).
 public struct AppSettings: Codable, Hashable, Sendable {
-    public enum Provider: String, Codable, CaseIterable, Sendable { case claudeCLI = "claude_cli", anthropic, ollama, apiKey = "api_key", none }
+    public enum Provider: String, Codable, CaseIterable, Sendable { case claudeCLI = "claude_cli", anthropic, ollama, apiKey = "api_key", managed, none }
     public var provider: Provider = .none
     /// The registry id (providers.json) when `provider` is `.apiKey`; its key is `Keychain.Account.provider(id)`.
     public var providerID: String = ""

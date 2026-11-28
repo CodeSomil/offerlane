@@ -36,6 +36,11 @@ public enum AIFactory {
             let spec = (try? ProviderRegistry.load())?.first { $0.id == s.providerID }
             return OpenAICompatibleClient(baseURL: base, modelFast: s.modelFast.isEmpty ? s.modelSmart : s.modelFast, modelSmart: s.modelSmart,
                                           apiKey: key, name: spec?.name ?? s.providerID, maxRequestTokens: spec?.maxRequestTokens)
+        case .managed:
+            // Signed out (or never signed in) counts as not connected, so the app asks for an AI instead of failing every call.
+            guard !s.modelSmart.isEmpty, ManagedClient.token(keychain) != nil else { return nil }
+            return ManagedClient(api: CloudConfig.load().api, modelFast: s.modelFast.isEmpty ? s.modelSmart : s.modelFast, modelSmart: s.modelSmart,
+                                 token: { ManagedClient.token(keychain) })
         case .none:
             return nil
         }

@@ -28,6 +28,8 @@ public struct CloudSession: Codable, Sendable, Equatable {
     public var token: String, sub: String, expires: Date
     public init(token: String, sub: String, expires: Date) { self.token = token; self.sub = sub; self.expires = expires }
     public var isValid: Bool { expires > Date().addingTimeInterval(60) }
+    /// Where the app keeps it, as JSON, in the profile Keychain (Settings → Sync writes it; Offerlane credits read it).
+    public static let keychainAccount = "cloud-session"
 }
 
 /// Sign-in to the Offerlane cloud: OIDC authorization code + PKCE (S256) + state + nonce, loopback redirect.

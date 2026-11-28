@@ -114,6 +114,9 @@ public enum Health {
         case .apiKey:
             return f.apiKeySaved ? item(.ok, "\(f.providerName) (API key).")
                                  : item(.problem, "Your \(f.providerName) API key is missing. Paste it again.", .enterAPIKey)
+        case .managed:  // apiKeySaved = a valid Offerlane sign-in
+            return f.apiKeySaved ? item(.ok, "Offerlane credits.")
+                                 : item(.problem, "You're signed out of Offerlane, so your credits can't be used. Sign in again in Settings → Sync, or choose another AI.", .chooseAI)
         case .ollama:
             if !f.ollamaInstalled { return item(.problem, "Ollama isn't installed on this Mac any more.", .installOllama) }
             if !f.ollamaRunning { return item(.problem, "Ollama isn't running.", .startOllama) }

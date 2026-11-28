@@ -44,6 +44,7 @@ extension AppSettings.Connection {
         case .claudeCLI: "Claude Code"
         case .anthropic: "Claude API" + (modelSmart.isEmpty ? "" : " · \(modelSmart)")
         case .ollama: "Ollama · \(modelSmart)"
+        case .managed: "Offerlane credits · \(modelSmart)"
         case .apiKey: "\((try? ProviderRegistry.load())?.first { $0.id == providerID }?.name ?? providerID) · \(modelSmart)"
         case .none: "None"
         }
