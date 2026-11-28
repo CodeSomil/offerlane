@@ -1,0 +1,808 @@
+{
+  "bullets" : [
+    [
+      "e1b1",
+      "Built a demand forecasting system covering 1,200 products, cutting error by 30%.",
+      "Senior Data Scientist @ Acme"
+    ],
+    [
+      "e1b2",
+      "Led a team of 4 analysts on pricing experiments in Python and SQL.",
+      "Senior Data Scientist @ Acme"
+    ],
+    [
+      "e1b3",
+      "Ran weekly reviews with category managers.",
+      "Senior Data Scientist @ Acme"
+    ],
+    [
+      "e2b1",
+      "Automated 12 weekly reports with dbt and Airflow.",
+      "Data Analyst @ Initrode"
+    ],
+    [
+      "e2b2",
+      "Cleaned survey data for the marketing team.",
+      "Data Analyst @ Initrode"
+    ],
+    [
+      "p1b1",
+      "Published a Prophet wrapper used by 300 people.",
+      "Open-source forecaster"
+    ]
+  ],
+  "feedback" : [
+    {
+      "out" : {
+        "followUp" : "What did you learn?",
+        "improve" : [
+          "Add a result."
+        ],
+        "score" : 5,
+        "strengths" : [
+          "Clear structure.",
+          "Good link to the role.",
+          "Concise."
+        ]
+      },
+      "reply" : "{\"score\":9,\"strengths\":[\"Clear   structure.\",\"You grew sales 25%.\",\"Good link to the role.\",\"Concise.\",\"Extra.\"],\"improve\":[\"Add a result.\",\"See www.star.example.\"],\"followUp\":\"What did you learn?\"}"
+    },
+    {
+      "out" : {
+        "followUp" : "",
+        "improve" : [
+          "Mention the 4 analysts you led."
+        ],
+        "score" : 1,
+        "strengths" : [
+
+        ]
+      },
+      "reply" : "{\"score\":0,\"strengths\":[],\"improve\":[\"\",  \"Mention the 4 analysts you led.\"],\"followUp\":\"How did you save $3M?\"}"
+    }
+  ],
+  "feedbackPrompt" : "Give interview feedback as a fair, encouraging interviewer for a \"Data Scientist\" role. Judge structure (STAR), relevance and clarity. Don't invent facts about the candidate.\nReturn JSON {\"score\":1-5,\"strengths\":[\"...\"],\"improve\":[\"...\"],\"followUp\":\"one follow-up question\"}.\nQUESTION: Tell me about a time you led a team.\nANSWER: I led a team of 4 analysts on pricing experiments.",
+  "inputs" : {
+    "answer" : "I led a team of 4 analysts on pricing experiments.",
+    "content" : {
+      "certifications" : [
+
+      ],
+      "education" : [
+
+      ],
+      "email" : "test@example.com",
+      "experience" : [
+        {
+          "bullets" : [
+            {
+              "id" : "e1b1",
+              "text" : "Built a demand forecasting system covering 1,200 products, cutting error by 30%."
+            },
+            {
+              "id" : "e1b2",
+              "text" : "Led a team of 4 analysts on pricing experiments in Python and SQL."
+            },
+            {
+              "id" : "e1b3",
+              "text" : "Ran weekly reviews with category managers."
+            }
+          ],
+          "company" : "Acme",
+          "dates" : "2022 - now",
+          "id" : "e1",
+          "location" : "London",
+          "name" : "",
+          "title" : "Senior Data Scientist"
+        },
+        {
+          "bullets" : [
+            {
+              "id" : "e2b1",
+              "text" : "Automated 12 weekly reports with dbt and Airflow."
+            },
+            {
+              "id" : "e2b2",
+              "text" : "Cleaned survey data for the marketing team."
+            }
+          ],
+          "company" : "Initrode",
+          "dates" : "2019 - 2022",
+          "id" : "e2",
+          "location" : "",
+          "name" : "",
+          "title" : "Data Analyst"
+        }
+      ],
+      "extras" : [
+
+      ],
+      "field" : "",
+      "format" : "html",
+      "headline" : "Data Scientist",
+      "label" : "Main",
+      "links" : {
+
+      },
+      "location" : "London, UK",
+      "name" : "Test Person",
+      "phone" : "",
+      "projects" : [
+        {
+          "bullets" : [
+            {
+              "id" : "p1b1",
+              "text" : "Published a Prophet wrapper used by 300 people."
+            }
+          ],
+          "company" : "",
+          "dates" : "2023",
+          "id" : "p1",
+          "location" : "",
+          "name" : "Open-source forecaster",
+          "title" : ""
+        }
+      ],
+      "seniority" : "",
+      "skills" : [
+        {
+          "items" : "Python, SQL",
+          "label" : "Languages"
+        },
+        {
+          "items" : "dbt, Airflow",
+          "label" : "Tools"
+        },
+        {
+          "items" : "forecasting, pricing",
+          "label" : "ML"
+        }
+      ],
+      "suggested_titles" : [
+        "Data Scientist"
+      ],
+      "summary" : "Data scientist with 5 years in forecasting and pricing.",
+      "top_skills" : [
+        "python",
+        "sql",
+        "forecasting"
+      ],
+      "variant" : "main",
+      "years_experience" : "5"
+    },
+    "drafts" : "{\"stories\":[\n {\"title\":\"Forecasting at scale\",\"bullets\":[\"e1b1\"],\"s\":\"Products needed a  forecast.\",\"t\":\"Cut error.\",\"a\":\"Built a demand forecasting system covering 1,200 products.\",\"r\":\"Error fell by 30%.\"},\n {\"title\":\"Unknown source\",\"bullets\":[\"zz9\"],\"a\":\"Did things.\"},\n {\"title\":\"Inflated\",\"bullets\":[\"e1b2\"],\"a\":\"Led a team of 4 analysts.\",\"r\":\"Revenue grew 40%.\"},\n {\"title\":\"No citation\",\"bullets\":[],\"a\":\"Ran reviews.\"},\n {\"bullets\":[\"e1b3\"],\"a\":\"Ran weekly reviews with category managers.\"},\n {\"title\":\"New tool\",\"bullets\":[\"e2b1\",\"e2b2\"],\"a\":\"Automated 12 weekly reports with dbt, Airflow and Kubernetes.\"},\n {\"title\":\"Linked\",\"bullets\":[\"p1b1\"],\"a\":\"Published a Prophet wrapper, see https://github.example/x.\"},\n {\"title\":\"Missing fields\",\"bullets\":[\"p1b1\"]}]}",
+    "question" : "Tell me about a time you led a team.",
+    "report" : "{\"role\":\"Data Scientist\",\"postings\":3,\"readiness\":50,\"items\":[\n {\"demand\":{\"id\":\"python\",\"name\":\"Python\",\"kind\":\"skill\",\"weight\":3,\"count\":3,\"jobIds\":[\"a\",\"b\",\"c\"]},\"have\":true,\"share\":1,\"score\":3},\n {\"demand\":{\"id\":\"aws-ml\",\"name\":\"AWS ML Specialty\",\"kind\":\"cert\",\"weight\":2,\"count\":2,\"jobIds\":[\"a\",\"b\"]},\"have\":false,\"share\":0.66,\"score\":1.3},\n {\"demand\":{\"id\":\"spark\",\"name\":\"Spark\",\"kind\":\"skill\",\"weight\":2,\"count\":2,\"jobIds\":[\"a\",\"b\"]},\"have\":false,\"share\":0.66,\"score\":1.3},\n {\"demand\":{\"id\":\"sql\",\"name\":\"SQL\",\"kind\":\"skill\",\"weight\":2,\"count\":1,\"jobIds\":[\"a\"]},\"have\":true,\"share\":0.33,\"score\":0.6},\n {\"demand\":{\"id\":\"dbt\",\"name\":\"dbt\",\"kind\":\"tool\",\"weight\":1,\"count\":1,\"jobIds\":[\"a\"]},\"have\":true,\"share\":0.33,\"score\":0.3},\n {\"demand\":{\"id\":\"go\",\"name\":\"Go\",\"kind\":\"skill\",\"weight\":1,\"count\":1,\"jobIds\":[\"c\"]},\"have\":false,\"share\":0.33,\"score\":0.3}]}",
+    "role" : "Data Scientist"
+  },
+  "questions" : [
+    {
+      "plain" : [
+        [
+          "role",
+          "Walk me through a model you built from problem framing to deployment."
+        ],
+        [
+          "role",
+          "How do you choose an evaluation metric for a new problem?"
+        ],
+        [
+          "role",
+          "How would you design and analyse an A/B test?"
+        ],
+        [
+          "role",
+          "How do you handle missing or imbalanced data?"
+        ],
+        [
+          "role",
+          "Explain the bias-variance trade-off to a non-technical stakeholder."
+        ],
+        [
+          "role",
+          "Tell me about a time your analysis changed a business decision."
+        ],
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ],
+      "role" : "Senior Data Scientist",
+      "withReport" : [
+        [
+          "role",
+          "Walk me through a model you built from problem framing to deployment."
+        ],
+        [
+          "role",
+          "How do you choose an evaluation metric for a new problem?"
+        ],
+        [
+          "role",
+          "How would you design and analyse an A/B test?"
+        ],
+        [
+          "role",
+          "How do you handle missing or imbalanced data?"
+        ],
+        [
+          "role",
+          "Explain the bias-variance trade-off to a non-technical stakeholder."
+        ],
+        [
+          "role",
+          "Tell me about a time your analysis changed a business decision."
+        ],
+        [
+          "skill",
+          "Tell me about your experience with Python."
+        ],
+        [
+          "skill",
+          "This role asks for Spark. How would you get up to speed?"
+        ],
+        [
+          "skill",
+          "Tell me about your experience with SQL."
+        ],
+        [
+          "skill",
+          "Tell me about your experience with dbt."
+        ],
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ]
+    },
+    {
+      "plain" : [
+        [
+          "role",
+          "How would you define and track a success metric for a new feature?"
+        ],
+        [
+          "role",
+          "A key metric dropped overnight. How do you investigate?"
+        ],
+        [
+          "role",
+          "Write or describe a SQL query to find each customer's most recent order."
+        ],
+        [
+          "role",
+          "How do you present findings to a non-technical audience?"
+        ],
+        [
+          "role",
+          "How do you make sure a dashboard is trusted and used?"
+        ],
+        [
+          "role",
+          "Tell me about an analysis that led to action."
+        ],
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ],
+      "role" : "Data Analyst",
+      "withReport" : [
+        [
+          "role",
+          "How would you define and track a success metric for a new feature?"
+        ],
+        [
+          "role",
+          "A key metric dropped overnight. How do you investigate?"
+        ],
+        [
+          "role",
+          "Write or describe a SQL query to find each customer's most recent order."
+        ],
+        [
+          "role",
+          "How do you present findings to a non-technical audience?"
+        ],
+        [
+          "role",
+          "How do you make sure a dashboard is trusted and used?"
+        ],
+        [
+          "role",
+          "Tell me about an analysis that led to action."
+        ],
+        [
+          "skill",
+          "Tell me about your experience with Python."
+        ],
+        [
+          "skill",
+          "This role asks for Spark. How would you get up to speed?"
+        ],
+        [
+          "skill",
+          "Tell me about your experience with SQL."
+        ],
+        [
+          "skill",
+          "Tell me about your experience with dbt."
+        ],
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ]
+    },
+    {
+      "plain" : [
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ],
+      "role" : "Underwater basket weaver",
+      "withReport" : [
+        [
+          "skill",
+          "Tell me about your experience with Python."
+        ],
+        [
+          "skill",
+          "This role asks for Spark. How would you get up to speed?"
+        ],
+        [
+          "skill",
+          "Tell me about your experience with SQL."
+        ],
+        [
+          "skill",
+          "Tell me about your experience with dbt."
+        ],
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ]
+    },
+    {
+      "plain" : [
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ],
+      "role" : "",
+      "withReport" : [
+        [
+          "skill",
+          "Tell me about your experience with Python."
+        ],
+        [
+          "skill",
+          "This role asks for Spark. How would you get up to speed?"
+        ],
+        [
+          "skill",
+          "Tell me about your experience with SQL."
+        ],
+        [
+          "skill",
+          "Tell me about your experience with dbt."
+        ],
+        [
+          "behavioral",
+          "Tell me about yourself."
+        ],
+        [
+          "behavioral",
+          "Why are you interested in this role?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a project you are most proud of."
+        ],
+        [
+          "behavioral",
+          "Describe a time you disagreed with a colleague. How did you resolve it?"
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you failed. What did you learn?"
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to deliver under a tight deadline."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you influenced a decision without formal authority."
+        ],
+        [
+          "behavioral",
+          "Describe a situation where you had to learn something new quickly."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you received difficult feedback."
+        ],
+        [
+          "behavioral",
+          "Describe a time you had to make a decision with incomplete information."
+        ],
+        [
+          "behavioral",
+          "Tell me about a time you improved a process."
+        ],
+        [
+          "behavioral",
+          "Where do you want to be in three years?"
+        ]
+      ]
+    }
+  ],
+  "stories" : [
+    {
+      "action" : "Built a demand forecasting system covering 1,200 products.",
+      "bulletIds" : [
+        "e1b1"
+      ],
+      "result" : "Error fell by 30%.",
+      "situation" : "Products needed a forecast.",
+      "task" : "Cut error.",
+      "title" : "Forecasting at scale",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "action" : "Ran weekly reviews with category managers.",
+      "bulletIds" : [
+        "e1b3"
+      ],
+      "result" : "",
+      "situation" : "",
+      "task" : "",
+      "title" : "Senior Data Scientist @ Acme",
+      "warnings" : [
+
+      ]
+    },
+    {
+      "action" : "Automated 12 weekly reports with dbt, Airflow and Kubernetes.",
+      "bulletIds" : [
+        "e2b1",
+        "e2b2"
+      ],
+      "result" : "",
+      "situation" : "",
+      "task" : "",
+      "title" : "New tool",
+      "warnings" : [
+        "new terms, check they are true: [\"Kubernetes\"]"
+      ]
+    },
+    {
+      "action" : "",
+      "bulletIds" : [
+        "p1b1"
+      ],
+      "result" : "",
+      "situation" : "",
+      "task" : "",
+      "title" : "Missing fields",
+      "warnings" : [
+
+      ]
+    }
+  ],
+  "storyPrompt" : "Draft STAR stories for interviews from these resume bullets. Use ONLY facts in the bullets you cite; never add numbers, tools, employers or outcomes.\nReturn JSON {\"stories\":[{\"title\":\"short\",\"bullets\":[\"ids you used\"],\"s\":\"situation\",\"t\":\"task\",\"a\":\"action\",\"r\":\"result\"}]}, at most 6 stories. Leave a field \"\" if the bullets don't say.\nBULLETS:\n[e1b1] Built a demand forecasting system covering 1,200 products, cutting error by 30%. (Senior Data Scientist @ Acme)\n[e1b2] Led a team of 4 analysts on pricing experiments in Python and SQL. (Senior Data Scientist @ Acme)\n[e1b3] Ran weekly reviews with category managers. (Senior Data Scientist @ Acme)\n[e2b1] Automated 12 weekly reports with dbt and Airflow. (Data Analyst @ Initrode)\n[e2b2] Cleaned survey data for the marketing team. (Data Analyst @ Initrode)\n[p1b1] Published a Prophet wrapper used by 300 people. (Open-source forecaster)"
+}

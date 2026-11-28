@@ -16,7 +16,7 @@ public struct ClaudeCLIClient: LLMClient {
 
     /// The usual install locations, in order. The official installer puts it in ~/.local/bin.
     public static func locate(extra: String? = nil) -> URL? {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let home = NSHomeDirectory()
         let candidates = [extra, "\(home)/.local/bin/claude", "\(home)/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
         return candidates.compactMap { $0 }.filter { !$0.isEmpty }.map { URL(fileURLWithPath: $0) }
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }
@@ -69,12 +69,13 @@ public enum ProcessRunner {
 
     public static func run(_ exe: URL, _ args: [String], stdin: String? = nil, cwd: URL? = nil, env: [String: String]? = nil,
                            timeout: TimeInterval = 300, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> Output {
+        #if os(macOS)
         let p = Process()
         p.executableURL = exe; p.arguments = args
         if let cwd { p.currentDirectoryURL = cwd }
         var environment = ProcessInfo.processInfo.environment
         // GUI apps start with a minimal PATH; the CLI and its installer expect the usual locations.
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let home = NSHomeDirectory()
         environment["PATH"] = "\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:" + (environment["PATH"] ?? "")
         for (k, v) in env ?? [:] { environment[k] = v }
         p.environment = environment
@@ -105,6 +106,9 @@ public enum ProcessRunner {
         } onCancel: {
             if p.isRunning { p.terminate() }
         }
+        #else
+        throw LLMError.notInstalled("\(exe.lastPathComponent) can't run on this device.")  // no subprocesses on iOS
+        #endif
     }
 
     final class DataBox: @unchecked Sendable {

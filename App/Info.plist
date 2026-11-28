@@ -24,9 +24,17 @@
 	<string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Somil Manke</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Offerlane listens only while you dictate a mock-interview answer. Your speech is recognised on this Mac and is never stored or sent.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Offerlane turns your spoken mock-interview answer into text on this Mac. Your voice is never sent anywhere.</string>
+	<key>OfferlaneRegistryURL</key>
+	<string>https://example.invalid/offerlane/providers.json</string>
 	<key>SUEnableAutomaticChecks</key>
 	<false/>
 	<key>SUFeedURL</key>
 	<string>https://example.invalid/offerlane/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>$(SPARKLE_PUBLIC_KEY)</string>
 </dict>
 </plist>
