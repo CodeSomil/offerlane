@@ -18,7 +18,7 @@ describe.skipIf(!adminUrl)("migrations", () => {
   test("up, down, up on an empty database", async () => {
     const db = await freshDatabase();
     try {
-      expect(await migrate(db.url, "up")).toEqual(["1731400000000_initial", "1731500000000_sync_kinds", "1731600000000_crawl_dedupe", "1731700000000_credits"]);
+      expect(await migrate(db.url, "up")).toEqual(["1731400000000_initial", "1731500000000_sync_kinds", "1731600000000_crawl_dedupe", "1731700000000_credits", "1731800000000_credit_ledger_no_delete"]);
       expect(await userTables(db.url)).toEqual(tables);
       // The DB enforces the spec's kind list and opaque key ids too, not just the API.
       const c = new pg.Client({ connectionString: db.url });

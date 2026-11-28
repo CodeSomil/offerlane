@@ -43,6 +43,7 @@ test("the upstream call sends zero-retention routing and the server key, and err
   const b = JSON.parse(String(sent[1]!.init!.body));
   expect(b.provider).toEqual(OPENROUTER_PRIVACY);
   expect(b.max_tokens).toBe(50);
+  for (const s of sent) expect(s.init?.signal, s.url).toBeInstanceOf(AbortSignal);  // both calls are time-bounded
   expect((sent[1]!.init!.headers as Record<string, string>).authorization).toBe("Bearer sk-or-server");
   const e = await or.upstream(MODELS[0]!, "sys", SECRET, 50).catch((x: Error) => x);
   expect(String(e)).not.toContain(SECRET);
@@ -53,6 +54,7 @@ describe.skipIf(!adminUrl)("managed AI on Postgres", () => {
   let logs = "";
   let gate: Promise<void> = Promise.resolve();
   const fail = new Set<string>();
+  let catalogDown = false;
   const auth = async (sub: string) => ({ authorization: `Bearer ${await iss.sign({ sub })}` });
   const chat = async (sub: string, prompt = SECRET, extra: Record<string, string> = {}) =>
     app.inject({ method: "POST", url: "/v1/ai/chat", headers: { ...(await auth(sub)), ...extra }, payload: { model: MODELS[0], prompt, maxTokens: 100 } });
@@ -62,7 +64,7 @@ describe.skipIf(!adminUrl)("managed AI on Postgres", () => {
     db = await freshDatabase();
     await migrate(db.url, "up");
     pool = new pg.Pool({ connectionString: db.url });
-    const ai: ManagedAI = { credits: dbCredits(pool), markup: 0, prices: async () => new Map(MODELS.map((m) => [m, { inPerM: 1, outPerM: 2 }])),
+    const ai: ManagedAI = { credits: dbCredits(pool), markup: 0, prices: async () => { if (catalogDown) throw new Error("catalog 503"); return new Map(MODELS.map((m) => [m, { inPerM: 1, outPerM: 2 }])); },
       upstream: async (_m, _s, prompt) => {
         await gate;
         if (fail.has(prompt)) throw new Error(`upstream said: ${prompt}`);
@@ -144,7 +146,36 @@ describe.skipIf(!adminUrl)("managed AI on Postgres", () => {
     expect(await c.balance(id)).toBeGreaterThanOrEqual(0);
   });
 
-  test("the ledger is append-only", async () => {
+  test("the ledger is append-only: no UPDATE, DELETE or TRUNCATE; deleting the user still removes their rows", async () => {
     await expect(pool.query("UPDATE credit_ledger SET delta = 1000000")).rejects.toThrow(/append-only/);
+    await expect(pool.query("DELETE FROM credit_ledger")).rejects.toThrow(/append-only/);
+    await expect(pool.query("TRUNCATE credit_ledger")).rejects.toThrow(/append-only/);
+    await chat("gone");
+    const id = await userId("gone");
+    await dbCredits(pool).grant(id, 5, "grant", "g-gone");
+    await pool.query("DELETE FROM users WHERE id = $1", [id]);
+    expect((await pool.query("SELECT 1 FROM credit_ledger WHERE user_id = $1", [id])).rowCount).toBe(0);
+  });
+
+  test("a hold whose settle never landed is given back once it's old; a recent one is left alone", async () => {
+    await chat("dan");
+    const id = await userId("dan"), add = (delta: number, ref: string, age: string) =>
+      pool.query("INSERT INTO credit_ledger (user_id, delta, reason, ref, created_at) VALUES ($1, $2, 'hold', $3, now() - $4::interval)", [id, delta, ref, age]);
+    await dbCredits(pool).grant(id, 1000, "grant", "g-dan");
+    await add(-800, "orphan-old", "1 hour");
+    await add(-100, "orphan-new", "1 minute");
+    const r = await chat("dan");
+    expect(r.statusCode).toBe(200);
+    expect(r.json().balanceMicroUsd).toBe(1000 - 100 - r.json().costMicroUsd);
+    expect((await pool.query("SELECT delta FROM credit_ledger WHERE reason = 'settle' AND ref = 'orphan-old'")).rows).toEqual([{ delta: "800" }]);
+  });
+
+  test("the price catalog being down is a 502 before any hold", async () => {
+    catalogDown = true;
+    const before = await dbCredits(pool).balance(await userId("ann"));
+    const r = await chat("ann");
+    catalogDown = false;
+    expect([r.statusCode, r.json()]).toEqual([502, { error: "upstream_failed" }]);
+    expect(await dbCredits(pool).balance(await userId("ann"))).toBe(before);
   });
 });
