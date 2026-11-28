@@ -11,7 +11,7 @@
 
 Screenshots are in [`docs/v4/e2e/`](e2e/), named by step (`01-…` to `18-…`).
 
-**Result: pass.** Two defects were found and fixed (below). One check is intermittent and is recorded as such. What could not be tested, and why, is listed at the end.
+**Result: pass.** Four defects were found and fixed (below). Three checks failed once each and passed on re-runs; they are listed under "Intermittent". What could not be tested, and why, is listed at the end.
 
 ## Automated gates (step 3)
 | Gate | Result |
@@ -43,7 +43,7 @@ Screenshots are in [`docs/v4/e2e/`](e2e/), named by step (`01-…` to `18-…`).
 | 9 | Settings: encrypted backup and restore, crash reports off by default, About | Pass, with a gap | `SettingsTests` (3); backup round trip, wrong passphrase, tampering and half-finished restore in `BackupTests`; consent before any crash report in `CrashReportsTests`. About uses the app icon (Orbit, from the asset pack). Gap: About was not screenshotted (see "Not tested"). `09-*` |
 | 10 | Quit and relaunch: data persists, database encrypted, no stray network calls | Pass | Persistence across sign-out and sign-in in `AuthTests`. A database written by the UI tests is not readable SQLite: the header is random bytes, `sqlite3` says "file is not a database", and no plaintext strings are found. The Debug app launched in a temp home with the fake AI had no open sockets (`lsof -i`) |
 | 11 | Light and dark, Reduce Motion, VoiceOver labels, minimum size | Pass | `ShellTests` (every screen in light, dark and Reduce Transparency, contrast measured); `HelpTourTests.testAccessibilityAudit` (element descriptions and contrast); new `LaunchTests.testReduceMotionSplashAndMinimumWindow`. `11-*` |
-| 12 | Dock icon, menu bar, DMG, PKG | Pass, with a gap | `scripts/package.sh` (ad hoc): the DMG holds `Offerlane.app` and an Applications link, and its signature verifies; the PKG payload installs to `/Applications`. Gatekeeper rejects the unsigned build, so the first launch shows the "cannot be opened" warning (open with right-click > Open) until a Developer ID build is notarised. Menu bar: the template geometry is tested in `OrbitMarkTests`. Gap: the Dock icon and menu bar were not checked by eye (see "Not tested"). **Defect 1 found here** |
+| 12 | Dock icon, menu bar, DMG, PKG | Pass after two fixes | `scripts/package.sh` (ad hoc): the DMG holds `Offerlane.app` and an Applications link; the PKG payload installs to `/Applications`; the packaged app now passes a launch check and runs from `/Applications`. Gatekeeper rejects the unsigned build, so the first launch shows the "cannot be opened" warning (open with right-click > Open) until a Developer ID build is notarised. Menu bar: the template geometry is tested in `OrbitMarkTests`. Gap: the Dock icon and menu bar were not checked by eye (see "Not tested"). **Defects 1 and 4 found here.** An earlier version of this report marked step 12 a pass before anyone launched the package. That was wrong: see defect 4 |
 
 ## Cloud and cross-device journey
 | # | Step | Result | How / evidence |
@@ -61,6 +61,8 @@ Screenshots are in [`docs/v4/e2e/`](e2e/), named by step (`01-…` to `18-…`).
 2. **No test covered Reduce Motion or the minimum window** (step 11). Added `LaunchTests.testReduceMotionSplashAndMinimumWindow` (`3a18dff`), with test hooks `OFFERLANE_REDUCE_MOTION` and `OFFERLANE_WINDOW=min` (Debug only).
 
 3. **The minimum-window test left a small saved window size behind.** The Debug app shares its bundle id (and so its preferences domain) with a real install, and the window frame autosave kept the 1000 x 692 size. The next README screenshot run then opened small, and the Setup Center cards fell below the fold (6 UI failures). Fix (`d580cee`): the test hook switches the frame autosave off before resizing. The one saved key was deleted with the owner's approval. Re-run: the test leaves the saved frame at the default 1240 x 820, and the screenshot run passed.
+
+4. **Every ad-hoc package crashed at launch** (step 12, found while installing the keeper). dyld refused `SQLCipher.framework`: "mapping process and mapped file (non-platform) have different Team IDs". Under the hardened runtime each ad-hoc piece is its own signer, and library validation rejects the prebuilt framework. A test app holding the real framework loads it only without the hardened runtime, with or without entitlements. The package gate never launched the app, so this went unseen (`codesign --verify --deep --strict` passes). Fix (`2a1419e`, the owner chose this option): the hardened runtime is used only with a Developer ID, and notarised builds keep it and its check. Every embedded framework and dylib is re-signed with the app. A new launch check runs the signed app for 4 s in a sandbox that can't reach the user's data, Keychains, preferences or the network, and fails on any dyld error. It catches the broken build and passes the fixed one. Defect 1's fix (`57d7dcc`) did not cause this; it was already there.
 
 Also fixed while replacing the mark: the Orbit geometry test showed the first clear-space box let the anti-aliased ring touch the edge at 16 px. The box was widened before commit.
 
