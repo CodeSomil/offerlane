@@ -137,6 +137,7 @@ struct SettingsView: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .signedOut:
+            Wordmark(size: 24, tagline: true).padding(.vertical, 6)
             note("Sign in to sync your profile, resume and applications with Offerlane on your Mac and the web.")
             Button("Sign In to Sync") { Task { await model.signIn() } }.accessibilityIdentifier("sync.signIn")
         case .checking:

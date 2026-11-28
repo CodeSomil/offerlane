@@ -9,6 +9,7 @@ import { Review } from "./Review.js";
 import { Settings } from "./Settings.js";
 import { Today } from "./Today.js";
 import { applyTheme, savedTheme, type Theme } from "./theme.js";
+import { Wordmark } from "./Wordmark.js";
 
 export function App() {
   const [view, setView] = useState<ViewId>(() => (new URLSearchParams(location.search).has("credits") ? "connectAI" : viewFromHash(location.hash)));  // back from Stripe Checkout
@@ -28,6 +29,7 @@ export function App() {
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); h1.current?.focus(); }}>Skip to content</a>
       <nav className="sidebar" aria-label="Offerlane">
+        <Wordmark />
         {GROUPS.map((g) => (
           <section key={g} aria-labelledby={`group-${g}`}>
             <h2 className="group" id={`group-${g}`}>{g}</h2>
