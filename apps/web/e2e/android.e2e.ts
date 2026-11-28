@@ -61,6 +61,20 @@ test("Review: no filling on Android (assisted apply only, D4)", async () => {
   await seed(page, { applications: {}, resume: undefined, profile: undefined }, HOME);
 });
 
+test("no Offerlane credits on Android (H4): signed in, Connect AI never asks the server and offers no third choice", async () => {
+  const asked: string[] = [];
+  const watch = (r: { url(): string }) => { if (r.url().includes("/v1/ai/") || r.url().includes("/v1/billing/")) asked.push(r.url()); };
+  page.on("request", watch);
+  await page.evaluate(() => sessionStorage.setItem("offerlane-session", JSON.stringify({ token: "a.b.c", sub: "u1", expires: Date.now() + 3_600_000 })));
+  await page.reload();
+  await page.evaluate(() => { location.hash = "#/connectAI"; });
+  await expect(page.getByLabel("OpenRouter", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Offerlane credits")).toHaveCount(0);
+  page.off("request", watch);
+  await page.evaluate(() => sessionStorage.removeItem("offerlane-session"));
+  expect(asked).toEqual([]);
+});
+
 test("the AI key is sealed by the Android Keystore: round trip, ciphertext only on disk, gone after delete", async () => {
   const value = JSON.stringify({ provider: "openrouter", key: `sk-or-android-${crypto.randomUUID()}`, smart: "a/b", fast: "a/c" });
   await ipc("secret_save", { name: "ai", value });
