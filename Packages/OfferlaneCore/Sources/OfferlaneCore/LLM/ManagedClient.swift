@@ -96,7 +96,7 @@ public struct ManagedClient: LLMClient {
         let (code, data, resp) = try await call("POST", "v1/billing/checkout", ["pack": pack], timeout: 20)
         guard code == 200 else { throw Self.failure(code, resp) }
         struct R: Decodable { var url: String }
-        guard let s = try? JSONDecoder().decode(R.self, from: data).url, let u = URL(string: s), u.scheme == "https" else { throw Self.failure(502, resp) }
+        guard let s = try? JSONDecoder().decode(R.self, from: data).url, let u = URL(string: s), u.scheme == "https", u.host == "checkout.stripe.com", u.port == nil, u.user == nil else { throw Self.failure(502, resp) }
         return u
     }
 }

@@ -14,6 +14,11 @@ const cents = (p: Pack) => PACK_MICRO[p] / 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const TOLERANCE_S = 300; // Stripe's default replay window
 
+/** Only Stripe's own Checkout page is handed to a client to open. */
+export function isStripeCheckout(u: unknown): u is string {
+  try { const x = new URL(String(u)); return typeof u === "string" && x.protocol === "https:" && x.host === "checkout.stripe.com" && !x.username && !x.password; } catch { return false; }
+}
+
 export type Billing = {
   /** Creates a Checkout Session for one pack and returns its URL. Throws (status only) when Stripe fails. */
   checkout(userId: string, pack: Pack): Promise<string>;
@@ -52,7 +57,7 @@ export function stripe(key: string, returnUrl: string, webhookSecret: string, fe
       });
       if (!r.ok) throw new Error(`stripe ${r.status}`);
       const url = ((await r.json()) as { url?: unknown }).url;
-      if (typeof url !== "string" || !url.startsWith("https://")) throw new Error("stripe: no url");
+      if (!isStripeCheckout(url)) throw new Error("stripe: no url");
       return url;
     },
   };

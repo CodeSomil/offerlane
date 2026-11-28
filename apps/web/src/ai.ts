@@ -34,11 +34,14 @@ export async function credits(): Promise<{ balanceMicroUsd: number; models: stri
   try { return (await api.GET("/v1/ai/credits", { headers, signal: AbortSignal.timeout(10_000) })).data; } catch { return undefined; }
 }
 
-/** Opens a Stripe Checkout session for a pack and returns its https URL. */
+/** Only Stripe's own Checkout page is opened, whatever the server sends (apps/api billing.ts isStripeCheckout). */
+const isStripeCheckout = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && x.host === "checkout.stripe.com" && !x.username && !x.password; } catch { return false; } };
+
+/** Opens a Stripe Checkout session for a pack and returns its URL. */
 export async function checkout(pack: Pack): Promise<string> {
   let r;
   try { r = await api.POST("/v1/billing/checkout", { body: { pack }, headers: auth(), signal: AbortSignal.timeout(20_000) }); } catch { throw new Error(OFFLINE); }
-  if (!r.data || !r.data.url.startsWith("https://")) throw creditError(r.response.status === 200 ? 502 : r.response.status);
+  if (!r.data || !isStripeCheckout(r.data.url)) throw creditError(r.response.status === 200 ? 502 : r.response.status);
   return r.data.url;
 }
 

@@ -54,8 +54,10 @@ describe("Offerlane credits", () => {
     answer = () => json(200, { url: "https://checkout.stripe.com/c/pay/cs_test_1" });
     expect(await ai.checkout("usd10")).toBe("https://checkout.stripe.com/c/pay/cs_test_1");
     expect(calls.at(-1)).toMatchObject({ url: "http://localhost:8787/v1/billing/checkout", body: { pack: "usd10" } });
-    answer = () => json(200, { url: "javascript:alert(1)" });
-    await expect(ai.checkout("usd5")).rejects.toThrow(/failed/);
+    for (const url of ["javascript:alert(1)", "https://checkout.stripe.com.evil.example/c/pay/cs_test_1", "https://evil.example/checkout.stripe.com", "http://checkout.stripe.com/c/pay/cs_test_1", "https://checkout.stripe.com:8443/c/pay/cs_test_1"]) {
+      answer = () => json(200, { url });
+      await expect(ai.checkout("usd5"), url).rejects.toThrow(/failed/);
+    }
     answer = () => json(404, { error: "not_enabled" });
     await expect(ai.checkout("usd5")).rejects.toThrow(/aren't offered/);
   });

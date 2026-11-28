@@ -83,8 +83,10 @@ final class ManagedClientTests: XCTestCase {
         XCTAssertEqual(url.absoluteString, "https://checkout.stripe.com/c/pay/cs_test_1")
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: CreditsURL.seen.last?.httpBody ?? Data()) as? [String: String])
         XCTAssertEqual(body, ["pack": "usd10"], "the client never sends an amount")
-        CreditsURL.reply = (200, #"{"url":"javascript:alert(1)"}"#)
-        do { _ = try await client().checkout(pack: "usd5"); XCTFail("only an https page is opened") } catch {}
+        for bad in ["javascript:alert(1)", "https://checkout.stripe.com.evil.example/c/pay/cs_test_1", "https://evil.example/checkout.stripe.com", "http://checkout.stripe.com/c/pay/cs_test_1", "https://checkout.stripe.com:8443/c/pay/cs_test_1", "https://user@checkout.stripe.com/c/pay/cs_test_1"] {
+            CreditsURL.reply = (200, #"{"url":""# + bad + #""}"#)
+            do { _ = try await client().checkout(pack: "usd5"); XCTFail("only Stripe's Checkout page is opened: \(bad)") } catch {}
+        }
     }
 
     func testFactoryNeedsAValidSignIn() throws {

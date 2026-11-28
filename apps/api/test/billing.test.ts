@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { dbCredits, MODELS, type ManagedAI } from "../src/ai.js";
 import { buildApp } from "../src/app.js";
 import { dbUsers } from "../src/auth.js";
-import { PACK_MICRO, paidPack, stripe, stripeKeyAllowed, verifyStripeSignature, type Billing } from "../src/billing.js";
+import { isStripeCheckout, PACK_MICRO, paidPack, stripe, stripeKeyAllowed, verifyStripeSignature, type Billing } from "../src/billing.js";
 import { migrate } from "../src/db/migrate.js";
 import { audience, fakeIssuer, issuer, memorySync, memoryUsers } from "./fakeIssuer.js";
 import { adminUrl, freshDatabase } from "./testdb.js";
@@ -36,6 +36,11 @@ test("the Stripe signature: right secret, fresh timestamp, any v1 entry", () => 
   expect(verifyStripeSignature(raw, undefined, WHSEC)).toBe(false);
   expect(verifyStripeSignature(raw, "t=abc,v1=zz", WHSEC)).toBe(false);
   expect(verifyStripeSignature(raw, sign(body).replace("v1=", "v0="), WHSEC)).toBe(false);
+});
+
+test("only Stripe's own Checkout host is accepted", () => {
+  expect(isStripeCheckout("https://checkout.stripe.com/c/pay/cs_test_1")).toBe(true);
+  for (const u of ["https://checkout.stripe.com.evil.example/c/pay/cs_test_1", "https://evil.example/checkout.stripe.com", "http://checkout.stripe.com/c/pay/cs_test_1", "https://checkout.stripe.com:8443/c/pay/cs_test_1", "https://user@checkout.stripe.com/c/pay/cs_test_1", "javascript:alert(1)", "", 7]) expect(isStripeCheckout(u), String(u)).toBe(false);
 });
 
 test("checkout sends the pack's price, the user and card only; a Stripe error carries no detail", async () => {
