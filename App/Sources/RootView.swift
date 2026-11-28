@@ -22,15 +22,20 @@ struct RootView: View {
                 case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
                 default: break
                 }
-                // UI tests: synthetic drags don't resize the window, so OFFERLANE_WINDOW=min opens it at its minimum size.
+                // UI tests: synthetic drags don't resize the window, so OFFERLANE_WINDOW=min opens it at its minimum size. The frame
+                // autosave is switched off first: the bundle id is shared with a real install, whose saved window size must not change.
                 if env["OFFERLANE_WINDOW"] == "min" {
-                    DispatchQueue.main.async { NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.setContentSize(NSSize(width: 1000, height: 640)) }
+                    DispatchQueue.main.async {
+                        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else { return }
+                        w.setFrameAutosaveName("")
+                        w.setContentSize(NSSize(width: 1000, height: 640))
+                    }
                 }
             }
     }
 
-    /// The branded splash plays on a normal launch; UI tests opt in with OFFERLANE_SPLASH=1.
-    private var showsSplash: Bool { !AppModel.isUITest || env["OFFERLANE_SPLASH"] == "1" }
+    /// The branded splash plays on a normal launch; UI tests opt in with OFFERLANE_SPLASH=1 (or =hold to keep it for a screenshot).
+    private var showsSplash: Bool { !AppModel.isUITest || env["OFFERLANE_SPLASH"] != nil }
 
     @ViewBuilder private var content: some View {
         if let err = model.fatalError {
