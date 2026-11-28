@@ -17,6 +17,7 @@ struct InterviewView: View {
     @State private var feedback: MockFeedback?
     @State private var asking = false
     @StateObject private var voice = Voice()
+    @StateObject private var dictation = Voice.dictation()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,7 +41,7 @@ struct InterviewView: View {
             }
         }
         .onAppear(perform: load)
-        .onDisappear { voice.stop() }
+        .onDisappear { dictation.stop() }
         .onChange(of: prep) { save() }
     }
 
@@ -101,15 +102,15 @@ struct InterviewView: View {
     private var practice: some View {
         SectionCard(title: "Mock interview", subtitle: "Answer out loud or in writing, then get feedback. Nothing is sent until you ask.", symbol: "person.wave.2") {
             Picker("Question", selection: $question) { ForEach(questions) { Text($0.text).tag($0.text) } }
-                .accessibilityIdentifier("interview.question").onChange(of: question) { feedback = nil; voice.stop() }
+                .accessibilityIdentifier("interview.question").onChange(of: question) { feedback = nil; dictation.stop() }
             HStack {
                 Button("Read Question Aloud") { voice.speak(question) }.buttonStyle(.dsSecondary).disabled(question.isEmpty)
                     .accessibilityIdentifier("interview.speak")
-                Button(voice.listening ? "Stop Dictating" : "Dictate Answer") { dictate() }.buttonStyle(.dsSecondary)
+                Button(dictation.listening ? "Stop Dictating" : "Dictate Answer") { dictate() }.buttonStyle(.dsSecondary)
                     .accessibilityIdentifier("interview.dictate")
                 Text("Speech stays on this Mac.").font(DS.Font.caption).foregroundStyle(DS.Palette.textSecondary)
             }
-            if let p = voice.problem { Label(p, systemImage: "mic.slash").font(DS.Font.callout).accessibilityIdentifier("interview.voiceProblem") }
+            if let p = dictation.problem { Label(p, systemImage: "mic.slash").font(DS.Font.callout).accessibilityIdentifier("interview.voiceProblem") }
             TextEditor(text: $answer).font(DS.Font.callout).frame(minHeight: 140).scrollContentBackground(.hidden)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.secondary.opacity(0.3)))
                 .accessibilityLabel("Your answer").accessibilityIdentifier("interview.answer")
@@ -159,12 +160,12 @@ struct InterviewView: View {
     /// Dictation adds to what is already typed; the transcript stays editable before feedback is asked for.
     private func dictate() {
         let base = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-        voice.toggleDictation { heard in answer = base.isEmpty ? heard : base + " " + heard }
+        dictation.toggle { heard in answer = base.isEmpty ? heard : base + " " + heard }
     }
 
     private func ask() {
         guard let ai = app.ai else { return }
-        voice.stop()
+        dictation.stop()
         asking = true
         Task {
             do {
@@ -181,7 +182,7 @@ struct InterviewView: View {
     private func next() {
         let i = questions.firstIndex { $0.text == question } ?? -1
         question = questions.isEmpty ? "" : questions[(i + 1) % questions.count].text
-        answer = ""; feedback = nil; voice.stop()
+        answer = ""; feedback = nil; dictation.stop()
     }
 
     private func save() {
