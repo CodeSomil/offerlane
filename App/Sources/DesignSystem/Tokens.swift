@@ -88,11 +88,13 @@ enum DS {
         static let gentle = Animation.spring(response: 0.25, dampingFraction: 0.8)
         /// Backdrop drift period (seconds); frozen under Reduce Motion.
         static let drift: Double = 40
+        /// UI tests: XCUITest can't toggle the system Reduce Motion setting, so `OFFERLANE_REDUCE_MOTION=1` forces it (like Glass.forceSolid).
+        static let forceReduced = ProcessInfo.processInfo.environment["OFFERLANE_REDUCE_MOTION"] == "1"
         #if os(macOS)
-        static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        static var reduced: Bool { forceReduced || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
         #else
         // Only views read it (main thread); UIKit marks the flag main-actor.
-        static var reduced: Bool { MainActor.assumeIsolated { UIAccessibility.isReduceMotionEnabled } }
+        static var reduced: Bool { forceReduced || MainActor.assumeIsolated { UIAccessibility.isReduceMotionEnabled } }
         #endif
         /// The animation to use, honouring Reduce Motion.
         static func pick(_ a: Animation) -> Animation { reduced ? .easeInOut(duration: 0.12) : a }

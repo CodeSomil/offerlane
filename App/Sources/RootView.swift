@@ -22,6 +22,10 @@ struct RootView: View {
                 case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
                 default: break
                 }
+                // UI tests: synthetic drags don't resize the window, so OFFERLANE_WINDOW=min opens it at its minimum size.
+                if env["OFFERLANE_WINDOW"] == "min" {
+                    DispatchQueue.main.async { NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.setContentSize(NSSize(width: 1000, height: 640)) }
+                }
             }
     }
 
