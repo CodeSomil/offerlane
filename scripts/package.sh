@@ -27,6 +27,9 @@ fi
 
 IDENTITY="${DEVELOPER_ID:--}"
 TIMESTAMP="--timestamp=none"; [[ "$IDENTITY" != "-" ]] && TIMESTAMP="--timestamp"
+# Hardened runtime with a Developer ID only (notarisation needs it). Ad hoc, every piece is its own signer, and library validation
+# refuses the prebuilt SQLCipher framework, so an ad-hoc hardened app crashed at launch. Ad hoc builds are for this Mac only.
+RUNTIME=""; [[ "$IDENTITY" != "-" ]] && RUNTIME="--options runtime"
 APP_SRC="build/DerivedData/Build/Products/Release/Offerlane.app"
 APP="dist/Offerlane.app"
 SPARKLE_BIN="build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"
@@ -50,7 +53,7 @@ fi
 run scripts/privacy_gate.sh "$APP"
 
 # Inside-out: the LaTeX helper, Sparkle's helpers (as Sparkle documents), then the app. Hardened runtime everywhere.
-sign() { run codesign --force --options runtime $TIMESTAMP --sign "$IDENTITY" "$@"; }
+sign() { run codesign --force $RUNTIME $TIMESTAMP --sign "$IDENTITY" "$@"; }
 [[ $DRY == 1 || -e "$APP/Contents/Helpers/tectonic" ]] && sign "$APP/Contents/Helpers/tectonic"
 SP="$APP/Contents/Frameworks/Sparkle.framework"
 if [[ $DRY == 1 || -d "$SP" ]]; then
@@ -60,13 +63,33 @@ if [[ $DRY == 1 || -d "$SP" ]]; then
   sign "$SP/Versions/B/Updater.app"
   sign "$SP"
 fi
-sign "$APP"
+# Every other embedded framework and dylib (SQLCipher, Swift back-deploy libraries). With entitlements on the app, the hardened
+# runtime refuses to load code that kept the build's own signature: SQLCipher did, and the packaged app crashed at launch.
+if [[ $DRY == 1 ]]; then nested=("$APP/Contents/Frameworks/SQLCipher.framework" "$APP/Contents/Frameworks/libswiftCompatibilitySpan.dylib")
+else nested=(); for f in "$APP"/Contents/Frameworks/*.framework "$APP"/Contents/Frameworks/*.dylib; do [[ -e "$f" && "$f" != "$SP" ]] && nested+=("$f"); done; fi
+for f in "${nested[@]}"; do sign "$f"; done
+# The app keeps exactly its declared entitlements (the microphone for dictation, P5.2; needed under the hardened runtime).
+sign --entitlements App/Offerlane.entitlements "$APP"
 run codesign --verify --deep --strict "$APP"
 if [[ $DRY == 0 ]]; then
-  sig="$(codesign -dv "$APP" 2>&1)"; [[ "$sig" == *runtime* ]] || { echo "error: hardened runtime missing" >&2; exit 1; }
-  [[ -z "$(codesign -d --entitlements :- "$APP" 2>/dev/null)" ]] || { echo "error: unexpected entitlements" >&2; exit 1; }
+  sig="$(codesign -dv "$APP" 2>&1)"; [[ "$IDENTITY" == "-" || "$sig" == *runtime* ]] || { echo "error: hardened runtime missing" >&2; exit 1; }
+  # Exactly the declared set, nothing more (compared as parsed plists, so formatting does not matter).
+  got=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -convert json -o - - 2>/dev/null || echo none)
+  want=$(plutil -convert json -o - App/Offerlane.entitlements)
+  [[ "$got" == "$want" ]] || { echo "error: entitlements are $got, expected $want" >&2; exit 1; }
 fi
 
+# Launch check: the signed app must get past dyld (code signing and library validation), which no codesign --verify proves.
+# It runs for 4 s in a sandbox that can't reach the user's Offerlane data, the Keychains, preferences or the network; only dyld's
+# verdict counts (a Release build ignores OFFERLANE_HOME, so it must never run with the real data folder).
+if [[ $DRY == 1 ]]; then echo "+ launch check: $APP (sandboxed, 4 s, fails on a dyld error)"; else
+  sb="$(mktemp)"; lc="$(mktemp)"
+  printf '(version 1)\n(allow default)\n(deny network*)\n(deny mach-lookup (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon"))\n(deny file-read* file-write* (subpath "%s/Library/Application Support/Offerlane") (subpath "%s/Library/Keychains") (subpath "%s/Library/Preferences"))\n' "$HOME" "$HOME" "$HOME" > "$sb"
+  sandbox-exec -f "$sb" "$APP/Contents/MacOS/Offerlane" >/dev/null 2>"$lc" & pid=$!
+  sleep 4; kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true
+  if grep -q 'dyld' "$lc"; then echo "error: the packaged app does not launch:" >&2; grep -m2 'dyld\|Reason' "$lc" | cut -c1-400 >&2; rm -f "$sb" "$lc"; exit 1; fi
+  rm -f "$sb" "$lc"; echo "launch check: the signed app starts"
+fi
 DMG="dist/Offerlane-$VERSION.dmg"; PKG="dist/Offerlane-$VERSION.pkg"
 # Disk image with an Applications shortcut.
 STAGE="$(tmpdir)"; run cp -R "$APP" "$STAGE/"; run ln -s /Applications "$STAGE/Applications"

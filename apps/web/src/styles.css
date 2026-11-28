@@ -7,6 +7,13 @@ body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Tex
   background-image: radial-gradient(60% 50% at 85% 0%, var(--backdrop-a), transparent 70%), radial-gradient(50% 40% at 10% 100%, var(--backdrop-b), transparent 70%); min-height: 100vh; }
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
 .sidebar { background: var(--sidebar); border-right: 1px solid var(--hairline); padding: var(--space-m) 10px; display: flex; flex-direction: column; gap: 2px; }
+/* The wordmark (Orbit): colours from Branding/offerlane-wordmark-light.svg and -dark.svg. */
+.wordmark { display: flex; align-items: center; margin: 0 2px var(--space-m); line-height: 0; }
+.wordmark svg { width: auto; }
+.wordmark .r0 { stop-color: #3730A3; } .wordmark .r1 { stop-color: #4F46E5; } .wordmark .r2 { stop-color: #818CF8; }
+.wordmark .d0 { stop-color: #059669; } .wordmark .d1 { stop-color: #10B981; } .wordmark .name { fill: #0B0B14; }
+[data-theme="dark"] .wordmark .r0 { stop-color: #6366F1; } [data-theme="dark"] .wordmark .r1 { stop-color: #A5B4FC; } [data-theme="dark"] .wordmark .r2 { stop-color: #E0E7FF; }
+[data-theme="dark"] .wordmark .d0 { stop-color: #10B981; } [data-theme="dark"] .wordmark .d1 { stop-color: #6EE7B7; } [data-theme="dark"] .wordmark .name { fill: #F5F5FA; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
 .group { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin: 10px 8px 2px; }
 .nav { display: block; padding: 6px 8px; border-radius: var(--radius-s); color: var(--text-primary); text-decoration: none; }

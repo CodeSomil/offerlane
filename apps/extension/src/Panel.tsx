@@ -4,6 +4,7 @@ import { readPosting, type Job } from "@offerlane/core";
 import type { Page } from "./page.js";
 import { matchJob, rows } from "./rows.js";
 import { getLocal, type AnswerSet } from "./store.js";
+import { Wordmark } from "../../web/src/Wordmark.js";
 
 type State = { page: Page | null; error: boolean; answers: AnswerSet | null; saved: Job[] };
 
@@ -44,7 +45,7 @@ export function Panel() {
   const list = page && answers ? rows(page.fields, answers.profile, ja) : [];
   return (
     <main className="stack">
-      <h1>Offerlane</h1>
+      <h1><Wordmark /></h1>
       <p className="muted">Offerlane never fills in or sends this form. Copy each answer and paste it yourself.</p>
       {!page ? (
         <p>{st.error ? "Offerlane can't read this page (browser pages and the Web Store are off limits)." : "Click the Offerlane button in the toolbar on a job or application page."}</p>

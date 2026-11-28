@@ -64,13 +64,12 @@ struct WelcomeView: View {
     private var brandPanel: some View {
         ZStack(alignment: .topLeading) {
             LinearGradient(colors: [DS.Palette.brandBlue, Color(hex: 0x3730A3), DS.Palette.brandNight], startPoint: .topLeading, endPoint: .bottomTrailing)
-            LaneMotif().frame(width: 300, height: 320).padding(.bottom, 96)
+            OrbitMotif().frame(width: 300, height: 320).padding(.bottom, 96)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).opacity(0.55)
                 .colorScheme(.dark)
             VStack(alignment: .leading, spacing: DS.Space.m) {
-                LogoMark(size: 64)
-                Text("Offerlane").font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
-                Text(Brand.tagline).font(.title3).foregroundStyle(.white.opacity(0.85))
+                Wordmark(size: 34).foregroundStyle(.white).colorScheme(.dark)
+                Text(Brand.tagline).font(.title3).foregroundStyle(.white.opacity(0.85)).accessibilityHidden(true)  // already in the wordmark's label
                 Spacer()
                 Label("Everything stays on this Mac. There's no Offerlane server.", systemImage: "lock.shield")
                     .font(DS.Font.callout).foregroundStyle(.white.opacity(0.85))

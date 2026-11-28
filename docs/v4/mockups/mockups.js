@@ -7,7 +7,7 @@
   const sidebar = (active) => `
     <aside class="sidebar" aria-label="Navigation">
       <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="brand"><img src="../../../Branding/offerlane-icon.svg" alt="">Offerlane</div>
+      <div class="brand"><img class="mark-light" src="../../../Branding/offerlane-mark-light.svg" alt=""><img class="mark-dark" src="../../../Branding/offerlane-mark-dark.svg" alt="">offerlane</div>
       ${items.map(([id, sym, name, n]) => `<a class="nav${id === active ? " on" : ""}" href="#"><span class="sym">${sym}</span>${name}<span class="count">${n}</span></a>`).join("")}
       <div class="group">Grow</div>
       <a class="nav sub" href="#">Goals</a><a class="nav sub" href="#">Skills</a><a class="nav sub" href="#">Interview</a>

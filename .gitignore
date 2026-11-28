@@ -5,6 +5,7 @@ DerivedData/
 .build/
 *.xcodeproj/xcuserdata/
 *.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcshareddata/
 Packages/OfferlaneCore/.swiftpm/
 Vendor/tectonic/bin/
 Vendor/tectonic/cache/
@@ -29,3 +30,6 @@ apps/extension/test-results/
 /docs/LICENSE_OPTIONS.md
 /docs/SECURITY_REVIEW.md
 /docs/TEST_REPORT.md
+Claude outputs/
+.orbit-pack.tgz
+OFFERLANE_ORBIT_E2E_PROMPT.md

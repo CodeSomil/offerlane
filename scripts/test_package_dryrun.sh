@@ -21,7 +21,16 @@ for s in "scripts/build.sh Release" "--options runtime --timestamp --sign Develo
          "stapler staple dist/Offerlane-" "spctl --assess" "sign_update dist/Offerlane-" "https://example.com/dl/Offerlane-" \
          "privacy_gate.sh dist/Offerlane.app"; do need "$signed" "$s" signed; done
 for s in "--timestamp=none --sign -" "privacy_gate.sh dist/Offerlane.app" "note: not notarised"; do need "$adhoc" "$s" ad-hoc; done
+# The app keeps its entitlements (the microphone for dictation, P5.2) when it is re-signed, signed or ad hoc.
+for out in signed adhoc; do need "${!out}" "--entitlements App/Offerlane.entitlements" "$out"; done
+# Every embedded framework and dylib is re-signed too: with entitlements on the app, the hardened runtime refuses to load
+# one that kept the build's signature (SQLCipher did, and the app crashed at launch).
+for out in signed adhoc; do for f in Frameworks/SQLCipher.framework Frameworks/libswiftCompatibilitySpan.dylib; do need "${!out}" "$f" "$out"; done; done
 for s in notarytool sign_update "Developer ID"; do never "$adhoc" "$s" ad-hoc; done
+# Hardened runtime only with a Developer ID: ad hoc, library validation refuses the prebuilt SQLCipher (the app crashed at launch).
+never "$adhoc" "--options runtime" ad-hoc
+# Both paths launch the signed app once (sandboxed, away from the user's data) and fail on any dyld error.
+for out in signed adhoc; do need "${!out}" "launch check" "$out"; done
 NOTARY_PROFILE=x scripts/package.sh --dry-run >/dev/null 2>&1 && { echo "FAIL notarising without INSTALLER_ID must be refused"; fail=1; }
 [[ "$(ls dist 2>/dev/null | sort || true)" == "$before" ]] || { echo "FAIL dry-run wrote to dist/"; fail=1; }
 [[ $fail == 0 ]] && echo "PASS package.sh --dry-run (signed + ad-hoc)"
