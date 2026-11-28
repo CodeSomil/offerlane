@@ -21,6 +21,8 @@ for s in "scripts/build.sh Release" "--options runtime --timestamp --sign Develo
          "stapler staple dist/Offerlane-" "spctl --assess" "sign_update dist/Offerlane-" "https://example.com/dl/Offerlane-" \
          "privacy_gate.sh dist/Offerlane.app"; do need "$signed" "$s" signed; done
 for s in "--timestamp=none --sign -" "privacy_gate.sh dist/Offerlane.app" "note: not notarised"; do need "$adhoc" "$s" ad-hoc; done
+# The app keeps its entitlements (the microphone for dictation, P5.2) when it is re-signed, signed or ad hoc.
+for out in signed adhoc; do need "${!out}" "--entitlements App/Offerlane.entitlements" "$out"; done
 for s in notarytool sign_update "Developer ID"; do never "$adhoc" "$s" ad-hoc; done
 NOTARY_PROFILE=x scripts/package.sh --dry-run >/dev/null 2>&1 && { echo "FAIL notarising without INSTALLER_ID must be refused"; fail=1; }
 [[ "$(ls dist 2>/dev/null | sort || true)" == "$before" ]] || { echo "FAIL dry-run wrote to dist/"; fail=1; }

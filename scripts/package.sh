@@ -60,11 +60,15 @@ if [[ $DRY == 1 || -d "$SP" ]]; then
   sign "$SP/Versions/B/Updater.app"
   sign "$SP"
 fi
-sign "$APP"
+# The app keeps exactly its declared entitlements (the microphone for dictation, P5.2); hardened runtime would refuse it otherwise.
+sign --entitlements App/Offerlane.entitlements "$APP"
 run codesign --verify --deep --strict "$APP"
 if [[ $DRY == 0 ]]; then
   sig="$(codesign -dv "$APP" 2>&1)"; [[ "$sig" == *runtime* ]] || { echo "error: hardened runtime missing" >&2; exit 1; }
-  [[ -z "$(codesign -d --entitlements :- "$APP" 2>/dev/null)" ]] || { echo "error: unexpected entitlements" >&2; exit 1; }
+  # Exactly the declared set, nothing more (compared as parsed plists, so formatting does not matter).
+  got=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -convert json -o - - 2>/dev/null || echo none)
+  want=$(plutil -convert json -o - App/Offerlane.entitlements)
+  [[ "$got" == "$want" ]] || { echo "error: entitlements are $got, expected $want" >&2; exit 1; }
 fi
 
 DMG="dist/Offerlane-$VERSION.dmg"; PKG="dist/Offerlane-$VERSION.pkg"
