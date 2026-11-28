@@ -9,6 +9,7 @@ import { buildApp } from "../src/app.js";
 import { dbUsers } from "../src/auth.js";
 import { isStripeCheckout, PACK_MICRO, paidPack, stripe, stripeKeyAllowed, verifyStripeSignature, type Billing } from "../src/billing.js";
 import { migrate } from "../src/db/migrate.js";
+import { dbIdempotency } from "../src/idempotency.js";
 import { audience, fakeIssuer, issuer, memorySync, memoryUsers } from "./fakeIssuer.js";
 import { adminUrl, freshDatabase } from "./testdb.js";
 
@@ -99,7 +100,7 @@ describe.skipIf(!adminUrl)("billing on Postgres", () => {
     const ai: ManagedAI = { credits: dbCredits(pool), markup: 0, prices: async () => new Map(MODELS.map((m) => [m, { inPerM: 1, outPerM: 1 }])),
       upstream: async () => ({ text: "", promptTokens: 0, completionTokens: 0, costUsd: 0 }) };
     const logStream = new Writable({ write(c, _e, cb) { logs += String(c); cb(); } });
-    app = buildApp({ auth: { issuer, audience, jwks: iss.jwks }, users: dbUsers(pool), sync: memorySync(), ai, billing, logStream });
+    app = buildApp({ auth: { issuer, audience, jwks: iss.jwks }, users: dbUsers(pool), sync: memorySync(), idempotency: dbIdempotency(pool), ai, billing, logStream });
   });
   afterAll(async () => { await app.close(); await pool.end(); await db.drop(); });
 
@@ -149,6 +150,23 @@ describe.skipIf(!adminUrl)("billing on Postgres", () => {
     const gone = "00000000-0000-4000-8000-000000000000";
     expect((await hook(event(gone, "cs_test_gone"))).statusCode).toBe(200);
     expect((await pool.query("SELECT count(*)::int AS n FROM credit_ledger WHERE ref <> 'cs_test_once'")).rows[0].n).toBe(0);
+  });
+
+  test("Stripe's own content type (application/json; charset=utf-8) is accepted", async () => {
+    const u = await me("charset"), body = event(u, "cs_test_charset");
+    const r = await app.inject({ method: "POST", url: "/stripe/webhook", headers: { "content-type": "application/json; charset=utf-8", "stripe-signature": sign(body) }, payload: body });
+    expect([r.statusCode, r.json()]).toEqual([200, { received: true }]);
+    expect(await balance(u)).toBe(PACK_MICRO.usd5);
+  });
+
+  test("checkout skips idempotency storage: a retry opens another session, nothing is kept", async () => {
+    asked.length = 0;
+    for (let i = 0; i < 2; i++) {
+      const r = await app.inject({ method: "POST", url: "/v1/billing/checkout", headers: { ...(await auth("retry")), "idempotency-key": "k-checkout" }, payload: { pack: "usd5" } });
+      expect(r.statusCode).toBe(200);
+    }
+    expect(asked).toHaveLength(2);
+    expect((await pool.query("SELECT 1 FROM idempotency_keys")).rowCount).toBe(0);
   });
 
   test("the webhook body and the signature never reach the logs", async () => {

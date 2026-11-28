@@ -170,6 +170,22 @@ describe.skipIf(!adminUrl)("managed AI on Postgres", () => {
     expect((await pool.query("SELECT delta FROM credit_ledger WHERE reason = 'settle' AND ref = 'orphan-old'")).rows).toEqual([{ delta: "800" }]);
   });
 
+  test("the settle failing after a paid call: a 500 with no reply text, and the hold stays until the sweep", async () => {
+    await chat("eve");
+    const id = await userId("eve");
+    await dbCredits(pool).grant(id, 1000, "grant", "g-eve");
+    await pool.query("CREATE FUNCTION fail_settle() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.reason = 'settle' THEN RAISE EXCEPTION 'down'; END IF; RETURN NEW; END $$");
+    await pool.query("CREATE TRIGGER fail_settle BEFORE INSERT ON credit_ledger FOR EACH ROW EXECUTE FUNCTION fail_settle()");
+    let r;
+    try { r = await chat("eve", "settle secret words"); } finally { await pool.query("DROP TRIGGER fail_settle ON credit_ledger; DROP FUNCTION fail_settle()"); }
+    expect(r.statusCode).toBe(500);
+    expect(r.body).not.toContain("secret words");
+    expect(logs).not.toContain("settle secret words");
+    const held = (await pool.query("SELECT -delta AS d FROM credit_ledger WHERE user_id = $1 AND reason = 'hold'", [id])).rows.map((x) => Number(x.d));
+    expect(held).toHaveLength(1);
+    expect(await dbCredits(pool).balance(id)).toBe(1000 - held[0]!);  // given back by the next hold once 10 minutes old (sweep test above)
+  });
+
   test("the price catalog being down is a 502 before any hold", async () => {
     catalogDown = true;
     const before = await dbCredits(pool).balance(await userId("ann"));
