@@ -10,6 +10,9 @@ import Speech
     private var engine: AVAudioEngine?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    /// Bumped by every start and stop, so a start still waiting on a permission prompt gives up once it's stale.
+    private var take = 0
+    private var starting = false
     /// UI tests: no microphone or permission prompts; dictation "hears" this line.
     static let fakeHeard = "I ran the pricing test for two weeks and shared the result."
 
@@ -22,28 +25,36 @@ import Speech
 
     /// Starts or stops dictation. `heard` gets this take's whole transcript so far, each time it changes.
     func toggleDictation(heard: @escaping @MainActor (String) -> Void) {
-        if listening { stop(); return }
+        if listening || starting { stop(); return }
         problem = nil
         if AppModel.isUITest { heard(Self.fakeHeard); return }
-        Task { await start(heard) }
+        take += 1; starting = true
+        let mine = take
+        Task { await start(heard, mine) }
     }
 
     func stop() {
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0); request?.endAudio(); task?.finish()
         engine = nil; request = nil; task = nil; listening = false
+        take += 1; starting = false  // a start still waiting on a prompt never turns the microphone on
     }
 
-    private func start(_ heard: @escaping @MainActor (String) -> Void) async {
+    private func start(_ heard: @escaping @MainActor (String) -> Void, _ mine: Int) async {
+        defer { if mine == take { starting = false } }
         guard let rec = SFSpeechRecognizer(locale: .current) ?? SFSpeechRecognizer(), rec.isAvailable else {
             problem = "Dictation isn't available for your language right now. Type your answer instead."; return
         }
         guard rec.supportsOnDeviceRecognition else {
             problem = "This Mac can't recognise speech on the device for your language, and Offerlane never sends your voice anywhere. Type your answer instead."; return
         }
-        guard await Self.speechAllowed() else {
+        let allowed = await Self.speechAllowed()
+        guard mine == take else { return }
+        guard allowed else {
             problem = "Speech recognition is off for Offerlane. Turn it on in System Settings → Privacy & Security → Speech Recognition, or type your answer."; return
         }
-        guard await AVCaptureDevice.requestAccess(for: .audio) else {
+        let mic = await AVCaptureDevice.requestAccess(for: .audio)
+        guard mine == take else { return }
+        guard mic else {
             problem = "Offerlane can't use the microphone. Turn it on in System Settings → Privacy & Security → Microphone, or type your answer."; return
         }
         let req = SFSpeechAudioBufferRecognitionRequest()
