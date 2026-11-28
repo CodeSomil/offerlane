@@ -11,7 +11,7 @@ import { Today } from "./Today.js";
 import { applyTheme, savedTheme, type Theme } from "./theme.js";
 
 export function App() {
-  const [view, setView] = useState<ViewId>(() => viewFromHash(location.hash));
+  const [view, setView] = useState<ViewId>(() => (new URLSearchParams(location.search).has("credits") ? "connectAI" : viewFromHash(location.hash)));  // back from Stripe Checkout
   const [theme, setTheme] = useState<Theme>(savedTheme);
   useEffect(() => {
     const on = () => setView(viewFromHash(location.hash));

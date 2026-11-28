@@ -71,7 +71,7 @@ export function credentialSecrets(invoke: Invoke) {
       const raw = (await invoke("secret_read", { name: "ai" })) as string | null;
       try {
         const c = raw === null ? undefined : (JSON.parse(raw) as AIConfig);
-        const ok = c && (c.provider === "openrouter" || c.provider === "anthropic") && [c.key, c.smart, c.fast].every((v) => typeof v === "string");
+        const ok = c && ["openrouter", "anthropic", "managed"].includes(c.provider) && [c.key, c.smart, c.fast].every((v) => typeof v === "string");
         return ok ? c : undefined;  // unreadable: ask for the key again
       } catch { return undefined; }
     },

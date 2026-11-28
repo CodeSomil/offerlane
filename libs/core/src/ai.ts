@@ -1,7 +1,8 @@
 // Browser-direct AI (P3.4, D3/D6): the rules of OpenAICompatibleClient.request and OpenRouterCatalog, ported for the web app.
 import registry from "../../../Packages/OfferlaneCore/Sources/OfferlaneCore/Resources/providers.json" with { type: "json" };
 
-export type AIProvider = "openrouter" | "anthropic";
+/** "managed" = Offerlane credits (P5.5, H2): no key; calls go to the API's POST /v1/ai/chat with the sign-in token. */
+export type AIProvider = "openrouter" | "anthropic" | "managed";
 export type Tier = "recommended" | "cheaper" | "advanced";
 export interface Pick { id: string; fast: string; tier: Tier; use: string; privacy: string }
 export interface AIConfig { provider: AIProvider; key: string; smart: string; fast: string }
@@ -20,11 +21,13 @@ export const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
 export const ANTHROPIC_BASE = "https://api.anthropic.com";
 /** D6: only providers that keep nothing and don't collect data. */
 export const OPENROUTER_PRIVACY = { data_collection: "deny", zdr: true, require_parameters: true } as const;
-export const KEY_FORMAT: Record<AIProvider, RegExp> = { openrouter: /^sk-or-/u, anthropic: /^sk-ant-api/u };
+export const KEY_FORMAT: Record<AIProvider, RegExp> = { openrouter: /^sk-or-/u, anthropic: /^sk-ant-api/u, managed: /^$/u };
+export const PROVIDER_NAME: Record<AIProvider, string> = { openrouter: "OpenRouter", anthropic: "Anthropic API", managed: "Offerlane credits" };
 
 /** LLMRequest.defaultSystem: what every client sends when a request has no system text. */
 export const DEFAULT_SYSTEM = "You are a precise assistant. Reply with JSON only.";
 export function chatRequest(c: AIConfig, r: Ask): { url: string; init: RequestInit } {
+  if (c.provider === "managed") throw new Error("Offerlane credits go through the Offerlane API, not straight to a provider.");
   const model = r.smart ? c.smart : c.fast, system = r.system === "" ? DEFAULT_SYSTEM : r.system;
   if (c.provider === "anthropic") {
     return { url: `${ANTHROPIC_BASE}/v1/messages`, init: { method: "POST",

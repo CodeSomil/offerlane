@@ -1,7 +1,7 @@
 // Interview Prep (v4 P5.1): the Mac InterviewView on libs/core interview.ts. Questions, STAR stories cited from resume
 // bullets (Guard-checked), and a mock interviewer whose feedback is Guard-checked too. Saved in IndexedDB ("interviewPrep").
 import { useEffect, useState } from "react";
-import { checkFeedback, fallbackStories, feedbackPrompt, guardStories, interviewQuestions, isObject, storyBullets, storyList, storyPrompt,
+import { PROVIDER_NAME, checkFeedback, fallbackStories, feedbackPrompt, guardStories, interviewQuestions, isObject, storyBullets, storyList, storyPrompt,
   type AIConfig, type InterviewQuestion, type MockFeedback, type ResumeContent, type StarStory } from "@offerlane/core";
 import { askJSON, readyAI } from "./ai.js";
 import { loadResume } from "./data.js";
@@ -11,7 +11,6 @@ type Prep = { stories: StarStory[]; practice: { day: string; question: string; s
 type Msg = { ok: boolean; text: string };
 const TABS = ["Questions", "STAR Stories", "Mock Interview"] as const;
 const KIND = { role: "Role", skill: "Skill", behavioral: "Behavioral" } as const;
-const NAME = { openrouter: "OpenRouter", anthropic: "Anthropic API" } as const;
 /** H1: only a voice that runs on this device reads the question; a browser's network voices send the text to their vendor. */
 export function localVoice(): SpeechSynthesisVoice | undefined {
   const vs = typeof speechSynthesis === "undefined" ? [] : speechSynthesis.getVoices().filter((v) => v.localService);
@@ -114,7 +113,7 @@ export function Interview() {
       <div className="row" role="group" aria-label="Section">
         {TABS.map((t) => <button key={t} type="button" className={t === tab ? undefined : "secondary"} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
-      <p className="muted">{ai ? `Drafting stories sends your resume bullets, and feedback sends your answer, to ${NAME[ai.provider]}, the AI you connected.`
+      <p className="muted">{ai ? `Drafting stories sends your resume bullets, and feedback sends your answer, to ${ai.provider === "managed" ? "the AI behind your Offerlane credits, through Offerlane's server, which keeps none of it" : `${PROVIDER_NAME[ai.provider]}, the AI you connected`}.`
         : "No AI connected: stories start from your bullets and you fill them in. Mock feedback needs an AI (Connect AI in the sidebar)."}</p>
       <p role={msg && !msg.ok ? "alert" : "status"} className={msg ? (msg.ok ? "muted" : "bad") : undefined}>{msg?.text}</p>
 
