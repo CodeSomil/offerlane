@@ -161,7 +161,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.somilmanke.Offerlane.phone
         PRODUCT_NAME: OfferlanePhone
-        # Full-bleed, opaque 1024 square rendered from Branding/offerlane-tile-flat.svg (square corners, no rim; iOS masks it).
+        # Full-bleed, opaque 1024 square: Branding/offerlane-ios-1024.png (no rounding; iOS masks it).
         ASSETCATALOG_COMPILER_APPICON_NAME: PhoneIcon
         TARGETED_DEVICE_FAMILY: "1"
         SDKROOT: iphoneos
