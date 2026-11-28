@@ -301,7 +301,7 @@ scripts/                          Build, test, package and screenshot scripts
 - Job sources follow each site's terms; [docs/SOURCES.md](docs/SOURCES.md) lists what is allowed for each.
 
 ## Brand
-The mark is Orbit: a ring that opens toward what's next, with the offer dot waiting just past the gap. Logo files, colours and usage rules are in [Branding/README.md](Branding/README.md).
+The mark is Orbit: a ring that opens toward what's next, and the offer dot waiting just past the gap. Logo files, colours and usage rules are in [Branding/README.md](Branding/README.md).
 
 ## Help and feedback
 - **In the app:** Help → Offerlane Help (⌘?).
