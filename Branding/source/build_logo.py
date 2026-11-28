@@ -1,4 +1,4 @@
-# Regenerates Branding/*.svg. Needs: pip install uharfbuzz fonttools; Inter fonts (INTER_DIR). Raster sizes are produced from these SVGs (see Branding/README.md).
+# Regenerates Branding/*.svg (the Orbit mark). Needs: pip install uharfbuzz fonttools; Inter fonts (INTER_DIR). Rasters: rasterize.py.
 import math, os, sys, json
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
@@ -24,27 +24,26 @@ def text_path(txt, font_file, size, x, y, tracking=0.0):
     return " ".join(d), cx - x - tracking*size
 
 # ---- the mark (1024 canvas coordinates; bbox centre ~ (517,533))
-MARK_BODY = '''<path d="M 300 700 C 300 520 420 420 640 372" fill="none" stroke="url(#{p}g1)" stroke-width="56" stroke-linecap="round"/>
-<path d="M 380 740 C 380 600 470 520 640 470" fill="none" stroke="url(#{p}g2)" stroke-width="34" stroke-linecap="round" opacity="0.95"/>
-<circle cx="716" cy="356" r="46" fill="{dot}"/>'''
+MARK_BODY = '''<path d="M 709 477 A 200 200 0 1 1 547 315" fill="none" stroke="url(#{p}g1)" stroke-width="112" stroke-linecap="round"/>
+<circle cx="660" cy="364" r="46" fill="url(#{p}g2)"/>'''
 def grads(p, light=False):
-    a = ("#4338CA","#6366F1","#10B981") if light else ("#818CF8","#C7D2FE","#6EE7B7")
-    b = ("#4F46E5","#10B981") if light else ("#4F46E5","#34D399")
-    return f'''<linearGradient id="{p}g1" gradientUnits="userSpaceOnUse" x1="290" y1="720" x2="730" y2="340"><stop offset="0" stop-color="{a[0]}"/><stop offset="0.55" stop-color="{a[1]}"/><stop offset="1" stop-color="{a[2]}"/></linearGradient>
-<linearGradient id="{p}g2" gradientUnits="userSpaceOnUse" x1="370" y1="750" x2="650" y2="460"><stop offset="0" stop-color="{b[0]}"/><stop offset="1" stop-color="{b[1]}"/></linearGradient>'''
+    a = ("#3730A3","#4F46E5","#818CF8") if light else ("#6366F1","#A5B4FC","#E0E7FF")
+    c = ("#059669","#10B981") if light else ("#10B981","#6EE7B7")
+    return f'''<linearGradient id="{p}g1" gradientUnits="userSpaceOnUse" x1="300" y1="780" x2="780" y2="260"><stop offset="0" stop-color="{a[0]}"/><stop offset="0.55" stop-color="{a[1]}"/><stop offset="1" stop-color="{a[2]}"/></linearGradient>
+<linearGradient id="{p}g2" gradientUnits="userSpaceOnUse" x1="614" y1="410" x2="706" y2="318"><stop offset="0" stop-color="{c[0]}"/><stop offset="1" stop-color="{c[1]}"/></linearGradient>'''
 def mark(p="m", light=False, scale=1.0, cx=512, cy=512):
     dot = "#10B981" if light else "#6EE7B7"
-    return f'<g transform="translate({cx} {cy}) scale({scale}) translate(-517 -533.5)">'+MARK_BODY.format(p=p,dot=dot)+'</g>'
+    return f'<g transform="translate({cx} {cy}) scale({scale}) translate(-512 -512)">'+MARK_BODY.format(p=p,dot=dot)+'</g>'
 
 TILE_DEFS = '''<linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#17162E"/><stop offset="1" stop-color="#07070F"/></linearGradient>
 <radialGradient id="glow" cx="0.5" cy="0.1" r="0.8"><stop offset="0" stop-color="#6366F1" stop-opacity="0.40"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/></radialGradient>
 <radialGradient id="dotglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#6EE7B7" stop-opacity="0.45"/><stop offset="1" stop-color="#6EE7B7" stop-opacity="0"/></radialGradient>
 <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#05050D" flood-opacity="0.5"/></filter>'''
-def tile_body(scale=1.04):
+def tile_body(scale=1.0):
     return f'''<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
 <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#glow)"/>
 <rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="3"/>
-<circle cx="{512+ (716-517)*scale:.1f}" cy="{512+(356-533.5)*scale:.1f}" r="120" fill="url(#dotglow)"/>
+<circle cx="{512+(660-512)*scale:.1f}" cy="{512+(364-512)*scale:.1f}" r="120" fill="url(#dotglow)"/>
 {mark("m", False, scale)}'''
 def svg(w,h,vb,body,defs=""): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{vb}">\n<defs>\n{defs}\n</defs>\n{body}\n</svg>\n'
 W = lambda p,s: open(os.path.join(OUT,p),"w").write(s)
@@ -53,6 +52,7 @@ W = lambda p,s: open(os.path.join(OUT,p),"w").write(s)
 W("offerlane-icon.svg", svg(1024,1024,"0 0 1024 1024", f'<g filter="url(#shadow)">{tile_body()}</g>', TILE_DEFS+grads("m")))
 # flat tile (no margin, no shadow) for extension / windows / android legacy
 W("offerlane-tile-flat.svg", svg(824,824,"100 100 824 824", tile_body(), TILE_DEFS+grads("m")))
+W("offerlane-ios.svg", svg(1024,1024,"0 0 1024 1024", tile_body().replace('x="100" y="100" width="824" height="824" rx="186"','x="0" y="0" width="1024" height="1024" rx="0"').replace('<rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="3"/>','').replace('<g transform="translate(512 512) scale(1.0)','<g transform="translate(512 512) scale(1.22)'), TILE_DEFS+grads("m")))
 # mark only (dark and light backgrounds)
 W("offerlane-mark-dark.svg",  svg(512,512,"0 0 1024 1024", mark("m",False,1.0), grads("m")))
 W("offerlane-mark-light.svg", svg(512,512,"0 0 1024 1024", mark("m",True,1.0), grads("m",True)))
@@ -60,11 +60,11 @@ W("offerlane-mark-light.svg", svg(512,512,"0 0 1024 1024", mark("m",True,1.0), g
 # 2. wordmarks 760x200
 def wordmark(light):
     ink = "#0B0B14" if light else "#F5F5FA"
-    d, wtxt = text_path("offerlane","InterDisplay-Medium.otf",104,249,131,-0.018)
+    d, wtxt = text_path("offerlane","InterDisplay-Medium.otf",104,216,131,-0.018)
     m = f'<g transform="translate(8 -4) scale(0.2)">{mark("m",light,1.0,512,512)}</g>'
     # place mark: scale .2 -> 205px canvas; centred on x~100,y~100
-    m = f'<g transform="translate(50.5 -2.5) scale(0.195)">{mark("m",light,1.0,512,512)}</g>'
-    return svg(760,200,"0 0 760 200", m+f'<path d="{d}" fill="{ink}"/>', grads("m",light)), wtxt
+    m = f'<g transform="translate(30.5 -2.5) scale(0.195)">{mark("m",light,1.0,512,512)}</g>'
+    return svg(686,200,"0 0 686 200", m+f'<path d="{d}" fill="{ink}"/>', grads("m",light)), wtxt
 a,wt = wordmark(True);  W("offerlane-wordmark-light.svg", a)
 b,_  = wordmark(False); W("offerlane-wordmark-dark.svg", b)
 print("wordmark text width", wt)
