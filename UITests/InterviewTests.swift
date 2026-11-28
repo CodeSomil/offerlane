@@ -26,7 +26,12 @@ import XCTest
         roleQ.click()
         let answer = app.textViews["interview.answer"]
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
-        answer.click(); answer.typeText("I framed the metric, ran the test for two weeks and shared the result.")
+        XCTAssertTrue(app.buttons["interview.speak"].isEnabled, "the question can be read aloud")
+        answer.click(); answer.typeText("I framed the metric.")
+        // Dictation (fake recognizer under UI tests) adds to what was typed, and the text stays editable.
+        app.buttons["interview.dictate"].click()
+        XCTAssertEqual(answer.value as? String, "I framed the metric. I ran the pricing test for two weeks and shared the result.")
+        answer.typeText(" Then I iterated.")
         app.buttons["interview.feedback"].click()
         XCTAssertTrue(app.descendants(matching: .any)["interview.score"].waitForExistence(timeout: 10), "feedback shown")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "40%")).firstMatch.exists, "invented number filtered")

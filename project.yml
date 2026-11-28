@@ -87,6 +87,14 @@ targets:
         SUPublicEDKey: "$(SPARKLE_PUBLIC_KEY)"
         # Public HTTPS copy of Resources/providers.json; the example.invalid placeholder keeps refresh off.
         OfferlaneRegistryURL: "https://example.invalid/offerlane/providers.json"
+        # Mock-interview dictation (v4 P5.2): on-device recognition only; audio is never stored or sent.
+        NSMicrophoneUsageDescription: "Offerlane listens only while you dictate a mock-interview answer. Your speech is recognised on this Mac and is never stored or sent."
+        NSSpeechRecognitionUsageDescription: "Offerlane turns your spoken mock-interview answer into text on this Mac. Your voice is never sent anywhere."
+    # Hardened runtime blocks the microphone without this entitlement (Release builds).
+    entitlements:
+      path: App/Offerlane.entitlements
+      properties:
+        com.apple.security.device.audio-input: true
     postBuildScripts:
       - name: Bundle tectonic
         basedOnDependencyAnalysis: false

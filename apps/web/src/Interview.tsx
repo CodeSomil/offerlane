@@ -12,6 +12,14 @@ type Msg = { ok: boolean; text: string };
 const TABS = ["Questions", "STAR Stories", "Mock Interview"] as const;
 const KIND = { role: "Role", skill: "Skill", behavioral: "Behavioral" } as const;
 const NAME = { openrouter: "OpenRouter", anthropic: "Anthropic API" } as const;
+/** H1: only a voice that runs on this device reads the question; a browser's network voices send the text to their vendor. */
+export function localVoice(): SpeechSynthesisVoice | undefined {
+  const vs = typeof speechSynthesis === "undefined" ? [] : speechSynthesis.getVoices().filter((v) => v.localService);
+  const lang = navigator.language.slice(0, 2);
+  return vs.find((v) => v.lang.startsWith(lang)) ?? vs[0];
+}
+const canSpeak = typeof speechSynthesis !== "undefined";
+const hush = () => { if (canSpeak) speechSynthesis.cancel(); };
 const prepOf = (v: unknown): Prep => {
   const o = isObject(v) ? v : {};
   return { stories: Array.isArray(o.stories) ? (o.stories as StarStory[]) : [], practice: Array.isArray(o.practice) ? (o.practice as Prep["practice"]) : [] };
@@ -37,6 +45,7 @@ export function Interview() {
       const r = v?.content.experience[0]?.title ?? "";
       setRole(r); load(r); setReady(true);
     });
+    return hush;
   }, []);
   // SHORTCUT: no gap report on the web yet (SkillPlanner isn't ported), so there are no "Skill" questions here.
   const load = (r: string) => {
@@ -76,7 +85,16 @@ export function Interview() {
     } catch (e) { setMsg({ ok: false, text: `Couldn't get feedback: ${e instanceof Error ? e.message : "unknown error"}` }); }
     finally { setBusy(false); }
   }
+  const speak = () => {
+    if (speechSynthesis.speaking) { hush(); return; }
+    const v = localVoice();
+    if (!v) { setMsg({ ok: false, text: "This browser has no voice on this device, so the question can't be read aloud here." }); return; }
+    const u = new SpeechSynthesisUtterance(question);
+    u.voice = v; u.lang = v.lang;
+    speechSynthesis.speak(u);
+  };
   const next = () => {
+    hush();
     const i = questions.findIndex((q) => q.text === question);
     setQuestion(questions.length === 0 ? "" : questions[(i + 1) % questions.length]!.text); setAnswer(""); setFeedback(undefined);
   };
@@ -133,8 +151,9 @@ export function Interview() {
         <section className="card hero">
           <h2>Mock interview</h2>
           <p className="muted">Answer in writing, then get feedback. Nothing is sent until you ask.</p>
-          <label>Question <select value={question} onChange={(e) => { setQuestion(e.target.value); setFeedback(undefined); }}>
+          <label>Question <select value={question} onChange={(e) => { hush(); setQuestion(e.target.value); setFeedback(undefined); }}>
             {questions.map((q) => <option key={q.text} value={q.text}>{q.text}</option>)}</select></label>
+          {canSpeak && <button type="button" className="secondary" disabled={question === ""} onClick={speak}>Read question aloud</button>}
           <label>Your answer <textarea rows={6} value={answer} onChange={(e) => setAnswer(e.target.value)} /></label>
           <div className="row">
             <button type="button" disabled={busy || !ai || answer.trim() === ""} onClick={() => void ask()}>{busy ? "Thinking…" : "Get feedback"}</button>

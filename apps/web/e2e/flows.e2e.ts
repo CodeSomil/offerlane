@@ -309,3 +309,33 @@ test("Interview Prep: role questions, Guard-checked STAR stories kept on this de
   expect(prompts.at(-1)).toMatch(/QUESTION: Tell me about yourself\.\nANSWER: I lead pricing work at Acme\.$/);
   await axeBoth(page);
 });
+
+test("Interview Prep: the question is read aloud only with a voice on this device", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: { text: string; voice: string }[] = [];
+    const voices = [{ name: "Cloud", lang: "en-US", localService: false }, { name: "Ici", lang: "fr-FR", localService: true }, { name: "Here", lang: "en-GB", localService: true }];
+    Object.defineProperty(window, "speechSynthesis", { value: { speaking: false, getVoices: () => voices, cancel() {},
+      speak: (u: SpeechSynthesisUtterance) => said.push({ text: u.text, voice: u.voice?.name ?? "" }) } });
+    (window as unknown as { said: typeof said }).said = said;
+    // The stub voices aren't real SpeechSynthesisVoice objects, so the utterance is stubbed too.
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { voice: unknown; lang = ""; constructor(public text: string) {} };
+  });
+  await seed(page, me);
+  await page.goto("/#/interview");
+  await page.getByRole("button", { name: "Mock Interview" }).click();
+  await page.getByRole("button", { name: "Read question aloud" }).click();
+  const question = await page.locator("main select").inputValue();
+  expect(await page.evaluate(() => (window as unknown as { said: unknown }).said)).toEqual([{ text: question, voice: "Here" }]);
+});
+
+test("Interview Prep: with only network voices, nothing is read aloud", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "speechSynthesis", { value: { speaking: false, cancel() {},
+      getVoices: () => [{ name: "Cloud", lang: "en-US", localService: false }], speak: () => { throw new Error("spoke with a network voice"); } } });
+  });
+  await seed(page, me);
+  await page.goto("/#/interview");
+  await page.getByRole("button", { name: "Mock Interview" }).click();
+  await page.getByRole("button", { name: "Read question aloud" }).click();
+  await expect(page.getByRole("alert")).toHaveText("This browser has no voice on this device, so the question can't be read aloud here.");
+});

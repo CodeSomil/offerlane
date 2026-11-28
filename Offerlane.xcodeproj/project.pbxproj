@@ -64,6 +64,7 @@
 		7BFB2DE8A9C0CD1B51B0FD3C /* ProfileOptimizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A431D697E074D3CADBD953CF /* ProfileOptimizerView.swift */; };
 		7FC458C315A5EDEA10F9BFAF /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D918E85B348EBCDD9841FB7 /* Components.swift */; };
 		80D6616A151653D17EE6F96E /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66B356D59E66C547CAD3187 /* Tokens.swift */; };
+		829DBEDB7F12716AE6F0C32C /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01119D4BCEC8BCF5532EBFD0 /* Voice.swift */; };
 		832427B9F09B98BDF9E13FFC /* PaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B490B69065C1CFAC0105C0C8 /* PaletteTests.swift */; };
 		877B1529C52536965B9F510E /* ClaudeHandoffSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E9F74CA99280BD1D507AAE /* ClaudeHandoffSheet.swift */; };
 		8C118ED6378148252B56D800 /* OnboardingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C97BB6C64BDA5E2979CC1B8D /* OnboardingTests.swift */; };
@@ -151,6 +152,7 @@
 
 /* Begin PBXFileReference section */
 		00E81F47EC271F968C0B3F0E /* OnboardingModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingModel.swift; sourceTree = "<group>"; };
+		01119D4BCEC8BCF5532EBFD0 /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
 		043D0920B4D5027CD53A6DFB /* OAuthConfig.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = OAuthConfig.plist; sourceTree = "<group>"; };
 		0530B541C9FE76F407CCAC2B /* MatchesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchesTests.swift; sourceTree = "<group>"; };
 		0B204C99F35009C70969A2B2 /* offerlane-mcp */ = {isa = PBXFileReference; includeInIndex = 0; path = "offerlane-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -361,6 +363,7 @@
 				FCE58F9D643F5AEE1C6837D1 /* SkillsView.swift */,
 				FE0ED538035703E7F713E247 /* SyncSection.swift */,
 				12B0AA21B2EC0B5FDE933550 /* Updater.swift */,
+				01119D4BCEC8BCF5532EBFD0 /* Voice.swift */,
 			);
 			path = Main;
 			sourceTree = "<group>";
@@ -861,6 +864,7 @@
 				21A4EDCAF4FE9DEA0C447246 /* Tokens.swift in Sources */,
 				0031864DC1CFAD5BCBDCB850 /* TourView.swift in Sources */,
 				C4CEA36EFA909383FDA6EC31 /* Updater.swift in Sources */,
+				829DBEDB7F12716AE6F0C32C /* Voice.swift in Sources */,
 				C17F748CEF9E01679EE69202 /* WebPage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1045,6 +1049,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/Offerlane.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -1081,6 +1086,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/Offerlane.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
