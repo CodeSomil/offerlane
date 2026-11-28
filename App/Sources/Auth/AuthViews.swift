@@ -64,7 +64,7 @@ struct WelcomeView: View {
     private var brandPanel: some View {
         ZStack(alignment: .topLeading) {
             LinearGradient(colors: [DS.Palette.brandBlue, Color(hex: 0x3730A3), DS.Palette.brandNight], startPoint: .topLeading, endPoint: .bottomTrailing)
-            LaneMotif().frame(width: 300, height: 320).padding(.bottom, 96)
+            OrbitMotif().frame(width: 300, height: 320).padding(.bottom, 96)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).opacity(0.55)
                 .colorScheme(.dark)
             VStack(alignment: .leading, spacing: DS.Space.m) {

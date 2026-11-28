@@ -63,7 +63,7 @@ struct OfferlaneApp: App {
             OpenMainWindowButton()
             Button("Quit Offerlane") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
-            // The Offerlane mark as a template glyph, with a count when something is waiting.
+            // The Orbit mark (ring and dot) as a template glyph, with a count when something is waiting.
             HStack(spacing: 2) {
                 Image(nsImage: OfferlaneMark.template())
                 if model.reviewCount > 0 { Text("\(model.reviewCount)").monospacedDigit() }
