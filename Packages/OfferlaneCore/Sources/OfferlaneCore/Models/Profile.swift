@@ -212,7 +212,12 @@ public struct AppSettings: Codable, Hashable, Sendable {
         notify = (try? c.decodeIfPresent(Notify.self, forKey: .notify)) ?? d.notify
         runTokenLimit = (try? c.decodeIfPresent(Int.self, forKey: .runTokenLimit)) ?? d.runTokenLimit
         tailorTokenLimit = (try? c.decodeIfPresent(Int.self, forKey: .tailorTokenLimit)) ?? d.tailorTokenLimit
-        fallbacks = (try? c.decodeIfPresent([Connection].self, forKey: .fallbacks)) ?? d.fallbacks
+        // One at a time: a backup this build can't read (a newer provider) is dropped, not every backup with it.
+        fallbacks = (try? c.decodeIfPresent([Lossy].self, forKey: .fallbacks))?.compactMap(\.value) ?? d.fallbacks
+    }
+    private struct Lossy: Decodable {
+        let value: Connection?
+        init(from decoder: Decoder) { value = try? Connection(from: decoder) }
     }
 
     public struct Email: Codable, Hashable, Sendable {

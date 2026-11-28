@@ -62,6 +62,9 @@ final class ResilienceTests: XCTestCase {
         XCTAssertEqual(s.fallbacks, []); XCTAssertEqual(s.connection.modelSmart, "qwen3.5:9b")
         var t = s; t.fallbacks = [.init(provider: .apiKey, providerID: "gemini", modelSmart: "g")]
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(t)), t)
+        // A backup from a newer build (unknown provider) is dropped alone; the others stay.
+        let mixed = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"fallbacks":[{"provider":"someday"},{"provider":"ollama","providerID":"","modelFast":"","modelSmart":"m","baseUrl":""}]}"#.utf8))
+        XCTAssertEqual(mixed.fallbacks, [.init(provider: .ollama, modelSmart: "m")])
     }
 
     func testFactoryChainsFallbacksAndSkipsUnbuildable() throws {
