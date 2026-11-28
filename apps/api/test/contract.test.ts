@@ -96,7 +96,7 @@ describe.skipIf(!adminUrl)("contract (real HTTP, Postgres)", () => {
     app = buildApp({
       ready: async () => !down && ready(), ai,
       // Fake Stripe: the user "stripe-down" makes Checkout fail.
-      billing: { webhookSecret: "whsec_c", checkout: async (u) => { if (u === stripeDown) throw new Error("stripe 500"); return "https://checkout.stripe.com/c/pay/cs_test_c"; } },
+      billing: { webhookSecret: "whsec_c", live: false, checkout: async (u) => { if (u === stripeDown) throw new Error("stripe 500"); return "https://checkout.stripe.com/c/pay/cs_test_c"; } },
       auth: { issuer, audience, jwks: iss.jwks }, users: dbUsers(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool),
       // A tiny api bucket so one user can be driven into a 429; the others keep the real rules.
       limits: dbLimits(pool, { ...DEFAULT_RULES, api: { capacity: 2, perSecond: 0.001 } }),
@@ -214,7 +214,7 @@ describe.skipIf(!adminUrl)("contract (real HTTP, Postgres)", () => {
     await check("POST", "/stripe/webhook", await hook(ev, "t=1,v1=00")); // 400
     await check("POST", "/stripe/webhook", await hook("x", sig("x"), "text/plain")); // 415
     // A paid session for a user whose ledger write fails with something other than "user gone": 500, so Stripe retries.
-    const paid = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_test_500", payment_status: "paid", client_reference_id: stripeDown, metadata: { userId: stripeDown, pack: "usd5" }, amount_total: 500, currency: "usd" } } });
+    const paid = JSON.stringify({ type: "checkout.session.completed", livemode: false, data: { object: { id: "cs_test_500", payment_status: "paid", client_reference_id: stripeDown, metadata: { userId: stripeDown, pack: "usd5" }, amount_total: 500, currency: "usd" } } });
     await pool.query("CREATE FUNCTION fail_ledger() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'down'; END $$");
     await pool.query("CREATE TRIGGER fail_ledger BEFORE INSERT ON credit_ledger FOR EACH ROW EXECUTE FUNCTION fail_ledger()");
     await check("POST", "/stripe/webhook", await hook(paid, sig(paid))); // 500

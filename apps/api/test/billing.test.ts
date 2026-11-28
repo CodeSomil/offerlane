@@ -74,14 +74,14 @@ describe.skipIf(!adminUrl)("billing on Postgres", () => {
   let db: Awaited<ReturnType<typeof freshDatabase>>, pool: pg.Pool, app: ReturnType<typeof buildApp>;
   let logs = "", fail = false;
   const asked: [string, string][] = [];
-  const billing: Billing = { webhookSecret: WHSEC, checkout: async (userId, pack) => {
+  const billing: Billing = { webhookSecret: WHSEC, live: false, checkout: async (userId, pack) => {
     if (fail) throw new Error("stripe 500");
     asked.push([userId, pack]); return "https://checkout.stripe.com/c/pay/cs_test_x";
   } };
   const auth = async (sub: string) => ({ authorization: `Bearer ${await iss.sign({ sub })}` });
   const me = async (sub: string) => (await app.inject({ method: "GET", url: "/v1/me", headers: await auth(sub) })).json().id as string;
   const event = (userId: string, id: string, over: Record<string, unknown> = {}, type = "checkout.session.completed") => JSON.stringify({
-    id: `evt_${id}`, type, data: { object: { id, payment_status: "paid", client_reference_id: userId, metadata: { userId, pack: "usd5" }, amount_total: 500, currency: "usd", ...over } },
+    id: `evt_${id}`, type, livemode: false, data: { object: { id, payment_status: "paid", client_reference_id: userId, metadata: { userId, pack: "usd5" }, amount_total: 500, currency: "usd", ...over } },
   });
   const hook = (body: string, sig = sign(body)) =>
     app.inject({ method: "POST", url: "/stripe/webhook", headers: { "content-type": "application/json", "stripe-signature": sig }, payload: body });
@@ -138,6 +138,7 @@ describe.skipIf(!adminUrl)("billing on Postgres", () => {
     expect((await hook(event(u, "cs_test_unpaid", { payment_status: "unpaid" }))).statusCode).toBe(200);
     expect((await hook(event(u, "cs_test_cheap", { amount_total: 1 }))).statusCode).toBe(200);
     expect((await hook(event(u, "cs_test_other", {}, "charge.refunded"))).statusCode).toBe(200);
+    expect((await hook(event(u, "cs_test_mode").replace('"livemode":false', '"livemode":true'))).statusCode).toBe(200);
     expect(await balance(u)).toBe(0);
     // Paid, then the account was deleted: acknowledged (a retry can't help), nothing to credit.
     const gone = "00000000-0000-4000-8000-000000000000";

@@ -131,7 +131,9 @@ export function aiRoutes(v1: FastifyInstance, ai: ManagedAI | undefined) {
       req.log.warn("managed ai upstream failed");  // no detail: upstream errors can quote the prompt
       return reply.code(502).send({ error: "upstream_failed" });
     }
-    const cost = chargeFor(price, r, ai.markup);
+    // Never more than the hold the user's balance covered: the estimate can run short (CJK, emoji, code, a pricier zdr
+    // provider), and the server absorbs that rather than letting parallel calls overdraw.
+    const cost = Math.min(chargeFor(price, r, ai.markup), held);
     const balance = await ai.credits.settle(req.userId, ref, held, cost);
     return { text: r.text, costMicroUsd: cost, balanceMicroUsd: balance };
   });

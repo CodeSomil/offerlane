@@ -66,6 +66,7 @@ describe.skipIf(!adminUrl)("managed AI on Postgres", () => {
       upstream: async (_m, _s, prompt) => {
         await gate;
         if (fail.has(prompt)) throw new Error(`upstream said: ${prompt}`);
+        if (prompt === "huge") return { text: "big", promptTokens: 1_000_000, completionTokens: 0, costUsd: null };
         return { text: `REPLY about ${prompt}`, promptTokens: 20, completionTokens: 10, costUsd: null };
       } };
     const logStream = new Writable({ write(c, _e, cb) { logs += String(c); cb(); } });
@@ -107,6 +108,17 @@ describe.skipIf(!adminUrl)("managed AI on Postgres", () => {
     expect(r.json()).toEqual({ error: "upstream_failed" });
     expect(await dbCredits(pool).balance(await userId("ann"))).toBe(960);
     expect(logs).not.toContain("secret words");
+  });
+
+  test("a call that costs more than its hold is charged the hold, never below zero", async () => {
+    const c = dbCredits(pool);
+    await chat("cat");  // creates the user
+    const id = await userId("cat"), held = holdFor({ inPerM: 1, outPerM: 2 }, "huge".length + "You are a precise assistant. Reply with JSON only.".length, 100, 0);
+    await c.grant(id, held, "grant", "g-cat");
+    const r = await chat("cat", "huge");
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ costMicroUsd: held, balanceMicroUsd: 0 });
+    expect(await c.balance(id)).toBe(0);
   });
 
   test("unknown or :free models are refused before any hold", async () => {

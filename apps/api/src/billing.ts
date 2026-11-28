@@ -18,6 +18,8 @@ export type Billing = {
   /** Creates a Checkout Session for one pack and returns its URL. Throws (status only) when Stripe fails. */
   checkout(userId: string, pack: Pack): Promise<string>;
   webhookSecret: string;
+  /** True for a live key: only events of the same mode grant credits. */
+  live: boolean;
 };
 
 /** A test key always; a live key only once the legal review is done (the P5 gate). */
@@ -29,6 +31,7 @@ export function stripeKeyAllowed(key: string, legalApproved: boolean): boolean {
 export function stripe(key: string, returnUrl: string, webhookSecret: string, fetcher: typeof fetch = fetch): Billing {
   return {
     webhookSecret,
+    live: /^(sk|rk)_live_/.test(key),
     async checkout(userId, pack) {
       const form = new URLSearchParams({
         mode: "payment",
@@ -104,9 +107,11 @@ export function stripeWebhook(app: FastifyInstance, billing: Billing | undefined
       const raw = req.body as Buffer;
       const sig = req.headers["stripe-signature"];
       if (!verifyStripeSignature(raw, typeof sig === "string" ? sig : undefined, billing.webhookSecret)) return reply.code(400).send({ error: "bad_signature" });
-      let ev: { type?: unknown; data?: { object?: Session } };
+      let ev: { type?: unknown; livemode?: unknown; data?: { object?: Session } };
       try { ev = JSON.parse(raw.toString("utf8")); } catch { return reply.code(400).send({ error: "bad_request" }); }
       if (ev.type !== "checkout.session.completed" && ev.type !== "checkout.session.async_payment_succeeded") return { received: true };
+      // A test-mode event never grants on a live server (or the reverse), whichever endpoint secret it came with.
+      if (ev.livemode !== billing.live) { req.log.warn("stripe event from the other mode ignored"); return { received: true }; }
       const paid = paidPack(ev.data?.object ?? {});
       if (!paid) { req.log.warn("stripe session ignored"); return { received: true }; }
       try {
