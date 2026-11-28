@@ -8,6 +8,7 @@
 !apps/api/migrations
 !libs/contract/package.json
 !libs/contract/src
+!Packages/OfferlaneCore/Sources/OfferlaneCore/Resources/providers.json
 !libs/contract/openapi.json
 # The devissuer target only (local preview and load test); the api/worker/migrate targets never copy these.
 !apps/api/test/fakeIssuer.ts

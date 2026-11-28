@@ -18,6 +18,8 @@ COPY apps/api/src apps/api/src
 COPY apps/api/migrations apps/api/migrations
 COPY libs/contract/src libs/contract/src
 COPY libs/contract/openapi.json libs/contract/
+# The curated OpenRouter picks that managed AI credits may pay for (apps/api/src/ai.ts, D6).
+COPY Packages/OfferlaneCore/Sources/OfferlaneCore/Resources/providers.json Packages/OfferlaneCore/Sources/OfferlaneCore/Resources/
 USER node
 # The api package dir, so `--import tsx` resolves from its node_modules.
 WORKDIR /app/apps/api

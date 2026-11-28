@@ -2,19 +2,21 @@ import type pg from "pg";
 
 // Per-user token buckets (P2.7). Returns 0 when the request may go ahead, else the seconds to wait.
 export type RateLimiter = (userId: string, bucket: Bucket) => Promise<number>;
-export type Bucket = "sync" | "jobs" | "api";
+export type Bucket = "sync" | "jobs" | "ai" | "api";
 export type Rule = { capacity: number; perSecond: number };
 
 // Defaults: a burst of 60 sync calls and 120 others, refilled at 1 and 2 per second.
 export const DEFAULT_RULES: Record<Bucket, Rule> = {
   sync: { capacity: 60, perSecond: 1 },
   jobs: { capacity: 120, perSecond: 2 },
+  ai: { capacity: 20, perSecond: 0.2 },  // managed AI calls cost money: a burst of 20, then one per 5 s
   api: { capacity: 120, perSecond: 2 },
 };
 
 export function bucketFor(route: string | undefined): Bucket {
   if (route?.startsWith("/v1/sync")) return "sync";
   if (route?.startsWith("/v1/jobs")) return "jobs";
+  if (route?.startsWith("/v1/ai/")) return "ai";
   return "api";
 }
 

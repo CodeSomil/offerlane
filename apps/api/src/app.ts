@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import { aiRoutes, type ManagedAI } from "./ai.js";
 import { verifyBearer, type AuthConfig, type UserLookup } from "./auth.js";
 import { idempotencyHooks, type IdempotencyStore } from "./idempotency.js";
 import { jobRoutes, type JobSearch } from "./jobs.js";
@@ -14,10 +15,11 @@ declare module "fastify" {
 // jobs omitted = no /v1/jobs route (tests that only exercise auth or sync).
 // ready omitted = /readyz always ready (tests; server.ts always sets it).
 // idempotency / limits omitted = Idempotency-Key ignored / no rate limits (server.ts always sets both).
+// ai omitted = managed AI credits off (both /v1/ai routes answer 404 not_enabled).
 // webOrigins: the exact origins (scheme://host[:port]) of the Offerlane web app allowed to call the API from a browser.
 //   Omitted or empty = no CORS headers at all (browsers then refuse every cross-origin call).
 export type AppDeps = {
-  webOrigins?: readonly string[]; auth: AuthConfig; users: UserLookup; sync: SyncStore; jobs?: JobSearch; idempotency?: IdempotencyStore; limits?: RateLimiter; ready?: () => Promise<boolean>; logStream?: NodeJS.WritableStream;
+  webOrigins?: readonly string[]; auth: AuthConfig; users: UserLookup; sync: SyncStore; jobs?: JobSearch; idempotency?: IdempotencyStore; ai?: ManagedAI | undefined; limits?: RateLimiter; ready?: () => Promise<boolean>; logStream?: NodeJS.WritableStream;
 };
 
 // Fastify's request logs carry no headers or bodies; this is the backstop for anything a handler logs by mistake.
@@ -52,7 +54,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       .header("access-control-expose-headers", "etag, retry-after, idempotent-replayed, www-authenticate");
     // A preflight is answered here, before the /v1 auth hook (browsers send it without the bearer).
     if (req.method === "OPTIONS" && req.headers["access-control-request-method"]) {
-      return reply.code(204).header("access-control-allow-methods", "GET, PUT")
+      return reply.code(204).header("access-control-allow-methods", "GET, PUT, POST")
         .header("access-control-allow-headers", "authorization, content-type, idempotency-key, if-match, if-none-match")
         .header("access-control-max-age", "600").send();
     }
@@ -81,6 +83,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     v1.get("/me", async (req) => ({ id: req.userId }));
     syncRoutes(v1, deps.sync);
     if (deps.jobs) jobRoutes(v1, deps.jobs);
+    aiRoutes(v1, deps.ai);
   }, { prefix: "/v1" });
   return app;
 }

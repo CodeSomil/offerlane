@@ -1,5 +1,6 @@
 import "./otel.js"; // first: tracing must start before pg and http load (off unless OTEL_EXPORTER_OTLP_ENDPOINT)
 import pg from "pg";
+import { dbCredits, openRouter, type ManagedAI } from "./ai.js";
 import { buildApp } from "./app.js";
 import { dbUsers, discover } from "./auth.js";
 import { dbIdempotency } from "./idempotency.js";
@@ -27,4 +28,11 @@ const port = Number(process.env.PORT ?? 8787);
 const host = process.env.HOST ?? "127.0.0.1";
 // WEB_ORIGINS: comma-separated origins of the web app (CORS); unset = browsers can't call the API.
 const webOrigins = (process.env.WEB_ORIGINS ?? "").split(",").map((o) => o.trim()).filter((o) => o !== "");
-await buildApp({ webOrigins, auth, users: dbUsers(pool), sync: dbSync(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool), limits: dbLimits(pool), ready: dbReady(probePool), logStream: process.stdout }).listen({ port, host });
+// Managed AI credits (P5.3): off unless MANAGED_AI=1 with the server's OpenRouter key. AI_MARKUP is the human's call (H2).
+let ai: ManagedAI | undefined;
+if (process.env.MANAGED_AI === "1") {
+  const markup = Number(process.env.AI_MARKUP ?? "0");
+  if (!Number.isFinite(markup) || markup < 0 || markup > 5) throw new Error("AI_MARKUP must be a number from 0 to 5");
+  ai = { credits: dbCredits(pool), markup, ...openRouter(need("OPENROUTER_SERVER_KEY")) };
+}
+await buildApp({ webOrigins, ai, auth, users: dbUsers(pool), sync: dbSync(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool), limits: dbLimits(pool), ready: dbReady(probePool), logStream: process.stdout }).listen({ port, host });

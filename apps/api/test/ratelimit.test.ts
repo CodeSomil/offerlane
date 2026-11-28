@@ -12,6 +12,7 @@ const iss = await fakeIssuer();
 test("routes map to buckets", () => {
   expect(bucketFor("/v1/sync/:kind")).toBe("sync");
   expect(bucketFor("/v1/jobs")).toBe("jobs");
+  expect(bucketFor("/v1/ai/chat")).toBe("ai");
   expect(bucketFor("/v1/me")).toBe("api");
   expect(bucketFor(undefined)).toBe("api");
 });
@@ -20,7 +21,7 @@ describe.skipIf(!adminUrl)("per-user token bucket (Postgres)", () => {
   let db: Awaited<ReturnType<typeof freshDatabase>>;
   let pool: pg.Pool;
   let app: ReturnType<typeof buildApp>;
-  const rules = { sync: { capacity: 3, perSecond: 0.5 }, jobs: { capacity: 3, perSecond: 0.5 }, api: { capacity: 2, perSecond: 0.5 } };
+  const rules = { sync: { capacity: 3, perSecond: 0.5 }, jobs: { capacity: 3, perSecond: 0.5 }, ai: { capacity: 2, perSecond: 0.5 }, api: { capacity: 2, perSecond: 0.5 } };
   beforeAll(async () => {
     db = await freshDatabase();
     await migrate(db.url, "up");

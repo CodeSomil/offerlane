@@ -5,6 +5,7 @@ import spec from "@offerlane/contract/openapi.json" with { type: "json" };
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { z } from "zod";
+import { dbCredits, MODELS, type ManagedAI } from "../src/ai.js";
 import { buildApp } from "../src/app.js";
 import { dbUsers } from "../src/auth.js";
 import { dbReady, migrate } from "../src/db/migrate.js";
@@ -87,8 +88,11 @@ describe.skipIf(!adminUrl)("contract (real HTTP, Postgres)", () => {
         VALUES ($1, $2, $3, $3, 'Engineer', 'Acme', 'Remote', true, 'Build things', $4, $2)`, [src, i, `https://boards.example/${i}`, day]);
     const sync = dbSync(pool);
     const ready = dbReady(pool);
+    // Managed AI with a fake provider: the prompt "fail" makes it fail.
+    const ai: ManagedAI = { credits: dbCredits(pool), markup: 0, prices: async () => new Map(MODELS.map((m) => [m, { inPerM: 1, outPerM: 2 }])),
+      upstream: async (_m, _s, prompt) => { if (prompt === "fail") throw new Error("down"); return { text: "{}", promptTokens: 10, completionTokens: 5, costUsd: null }; } };
     app = buildApp({
-      ready: async () => !down && ready(),
+      ready: async () => !down && ready(), ai,
       auth: { issuer, audience, jwks: iss.jwks }, users: dbUsers(pool), jobs: dbJobs(pool), idempotency: dbIdempotency(pool),
       // A tiny api bucket so one user can be driven into a 429; the others keep the real rules.
       limits: dbLimits(pool, { ...DEFAULT_RULES, api: { capacity: 2, perSecond: 0.001 } }),
@@ -158,6 +162,32 @@ describe.skipIf(!adminUrl)("contract (real HTTP, Postgres)", () => {
     expect(p2.data?.items[0]?.postedAt).toBeNull();
     await check("GET", "/v1/jobs", p2);
     await check("GET", "/v1/jobs", (await c.GET("/v1/jobs", { params: { query: { cursor: "bogus" } } }))); // 400
+  });
+
+  test("managed AI credits: balance, a paid call and every error", async () => {
+    const c = await as("payer");
+    const credits = await c.GET("/v1/ai/credits");
+    expect(credits.data).toEqual({ balanceMicroUsd: 0, models: [...MODELS] });
+    await check("GET", "/v1/ai/credits", credits);
+    const body = { model: MODELS[0]!, prompt: "hello", maxTokens: 100 };
+    await check("POST", "/v1/ai/chat", (await c.POST("/v1/ai/chat", { body }))); // 402
+    const { rows } = await pool.query("SELECT id FROM users WHERE oidc_sub = 'payer'");
+    await dbCredits(pool).grant(rows[0].id, 1_000_000, "grant", "contract-1");
+    const ok = await c.POST("/v1/ai/chat", { body });
+    expect(ok.data).toEqual({ text: "{}", costMicroUsd: 20, balanceMicroUsd: 999_980 });
+    await check("POST", "/v1/ai/chat", ok);
+    await check("POST", "/v1/ai/chat", (await c.POST("/v1/ai/chat", { body: { ...body, model: "someone/else" } }))); // 400
+    await check("POST", "/v1/ai/chat", (await c.POST("/v1/ai/chat", { body: { ...body, prompt: "fail" } }))); // 502
+    await check("POST", "/v1/ai/chat", await fetch(`${base}/v1/ai/chat`, {
+      method: "POST", headers: { authorization: `Bearer ${await iss.sign({ sub: "payer" })}`, "content-type": "application/xml" }, body: "x",
+    })); // 415
+    // A server without MANAGED_AI: both routes say so.
+    const off = buildApp({ auth: { issuer, audience, jwks: iss.jwks }, users: memoryUsers(), sync: memorySync() });
+    const offBase = await off.listen({ port: 0, host: "127.0.0.1" });
+    const o = apiClient(offBase, { headers: { authorization: `Bearer ${await iss.sign({ sub: "payer" })}` } });
+    await check("GET", "/v1/ai/credits", (await o.GET("/v1/ai/credits")));
+    await check("POST", "/v1/ai/chat", (await o.POST("/v1/ai/chat", { body })));
+    await off.close();
   });
 
   // Runs last (vitest keeps file order): every status the spec promises was produced by the real app at least once.

@@ -58,6 +58,8 @@ declare module "fastify" {
 export function idempotencyHooks(v1: FastifyInstance, store: IdempotencyStore) {
   v1.addHook("preHandler", async (req: FastifyRequest, reply: FastifyReply) => {
     if (req.method !== "POST" && req.method !== "PUT") return;
+    // Never for managed AI: the stored response would keep the reply text in Postgres (D3). Not retrying is the client's job.
+    if (req.routeOptions.url?.startsWith("/v1/ai/")) return;
     const key = req.headers["idempotency-key"];
     if (key === undefined) return;
     if (typeof key !== "string" || !KEY.test(key)) return reply.code(400).send({ error: "bad_idempotency_key" });

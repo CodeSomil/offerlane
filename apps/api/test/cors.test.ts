@@ -12,7 +12,7 @@ test("preflight from the web origin is answered before auth, with no wildcard an
   expect(r.statusCode).toBe(204);
   expect(r.headers["access-control-allow-origin"]).toBe(WEB);
   expect(r.headers["access-control-allow-headers"]).toContain("authorization");
-  expect(r.headers["access-control-allow-methods"]).toBe("GET, PUT");
+  expect(r.headers["access-control-allow-methods"]).toBe("GET, PUT, POST");
   expect(r.headers["access-control-allow-credentials"]).toBeUndefined();
   expect(r.headers.vary).toContain("Origin");
   await a.close();

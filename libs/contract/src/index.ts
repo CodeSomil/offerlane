@@ -26,6 +26,13 @@ export const JobsQuery = z.strictObject({
   limit: z.int().min(1).max(100).default(25),
   cursor: z.string().min(1).max(200).optional().openapi({ description: "The `next` value of the previous page." }),
 });
+/** Managed AI credits (v4 P5.3): the one route where text passes the server. Limits keep one call bounded. */
+export const AiChatBody = z.strictObject({
+  model: z.string().min(1).max(100).openapi({ description: "One of GET /v1/ai/credits `models`." }),
+  system: z.string().max(20_000).optional(),
+  prompt: z.string().min(1).max(200_000),
+  maxTokens: z.int().min(1).max(8000),
+});
 
 // Responses. Error codes are a closed list per response: a new code is an API change (old clients can't decode it).
 const errorBody = <const C extends readonly [string, ...string[]]>(codes: C) => z.object({ error: z.enum(codes) });
@@ -39,6 +46,9 @@ export const Job = z.object({
   postedAt: z.string().nullable().openapi({ description: "YYYY-MM-DD (UTC), or null when the board gives no date." }),
 }).openapi("Job");
 export const JobPage = z.object({ items: z.array(Job), next: z.string().nullable() }).openapi("JobPage");
+const micro = z.int().openapi({ description: "Micro-dollars (1 USD = 1000000)." });
+export const AiCredits = z.object({ balanceMicroUsd: micro, models: z.array(z.string()) }).openapi("AiCredits");
+export const AiChatResult = z.object({ text: z.string(), costMicroUsd: micro, balanceMicroUsd: micro }).openapi("AiChatResult");
 
 /** Fastify's ajv takes JSON Schema; "input" keeps defaulted fields optional (limit). */
 export const jsonSchema = (s: z.ZodType) => z.toJSONSchema(s, { target: "draft-7", io: "input" });
@@ -97,6 +107,25 @@ export function openapiDocument() {
   r.registerPath({
     method: "get", path: "/v1/jobs", operationId: "listJobs", security, request: { query: JobsQuery },
     responses: { 200: json(JobPage, "One page, newest first."), 400: err("Bad filter or cursor.", ["bad_request", "bad_cursor"]), ...authed },
+  });
+  const off = err("Managed AI credits are off on this server.", ["not_enabled"]);
+  r.registerPath({
+    method: "get", path: "/v1/ai/credits", operationId: "getAiCredits", security,
+    responses: { 200: json(AiCredits, "Balance and the models credits can pay for."), 404: off, ...authed },
+  });
+  r.registerPath({
+    method: "post", path: "/v1/ai/chat", operationId: "aiChat", security,
+    description: "Zero-retention routing; the text is never logged or stored, and Idempotency-Key is ignored here.",
+    request: { body: { content: { "application/json": { schema: AiChatBody } } } },
+    responses: {
+      200: json(AiChatResult, "The reply and what it cost."),
+      400: err("Bad body, or a model credits can't pay for.", ["bad_request", "unknown_model"]),
+      402: json(z.object({ error: z.enum(["insufficient_credits"]), balanceMicroUsd: micro }), "The balance doesn't cover this call's worst case."),
+      404: off,
+      415: err("Body is not JSON.", ["unsupported_media_type"]),
+      502: err("The AI provider failed; nothing was charged.", ["upstream_failed"]),
+      ...authed,
+    },
   });
   return new OpenApiGeneratorV31(r.definitions).generateDocument({
     openapi: "3.1.0",

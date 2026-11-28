@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { dbReady, migrate } from "../src/db/migrate.js";
 import { adminUrl, freshDatabase } from "./testdb.js";
 
-const tables = ["crawl_runs", "devices", "idempotency_keys", "job_sources", "jobs", "rate_buckets", "sync_blobs", "users"];
+const tables = ["crawl_runs", "credit_ledger", "devices", "idempotency_keys", "job_sources", "jobs", "rate_buckets", "sync_blobs", "users"];
 
 async function userTables(url: string): Promise<string[]> {
   const c = new pg.Client({ connectionString: url });
@@ -18,7 +18,7 @@ describe.skipIf(!adminUrl)("migrations", () => {
   test("up, down, up on an empty database", async () => {
     const db = await freshDatabase();
     try {
-      expect(await migrate(db.url, "up")).toEqual(["1731400000000_initial", "1731500000000_sync_kinds", "1731600000000_crawl_dedupe"]);
+      expect(await migrate(db.url, "up")).toEqual(["1731400000000_initial", "1731500000000_sync_kinds", "1731600000000_crawl_dedupe", "1731700000000_credits"]);
       expect(await userTables(db.url)).toEqual(tables);
       // The DB enforces the spec's kind list and opaque key ids too, not just the API.
       const c = new pg.Client({ connectionString: db.url });
