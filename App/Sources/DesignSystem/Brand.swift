@@ -146,6 +146,7 @@ struct SplashView: View {
             try? await Task.sleep(nanoseconds: reduced ? 0 : 600_000_000)
             withAnimation(DS.Motion.pick(DS.Motion.gentle)) { appeared = true }
             try? await Task.sleep(nanoseconds: reduced ? 700_000_000 : 900_000_000)  // the dot settles at 1.2 s
+            if TestHooks.env["OFFERLANE_SPLASH"] == "hold" { return }  // README screenshot of the finished splash (Debug only)
             withAnimation(DS.Motion.pick(.easeOut(duration: 0.25))) { shown = false }
         }
     }

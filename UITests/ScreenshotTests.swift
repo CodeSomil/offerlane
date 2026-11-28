@@ -30,6 +30,25 @@ import XCTest
         }
     }
 
+    /// The Orbit splash, finished (OFFERLANE_SPLASH=hold keeps it on screen), light and dark.
+    func testReadmeSplash() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["OFFERLANE_SCREENSHOTS"] == "1", "only for scripts/screenshots.sh")
+        for mode in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+            app.launchEnvironment["OFFERLANE_HOME"] = NSTemporaryDirectory() + "offerlane-shots-" + UUID().uuidString
+            app.launchEnvironment["OFFERLANE_FAKE_AI"] = "1"
+            app.launchEnvironment["OFFERLANE_ONBOARDED"] = "1"
+            app.launchEnvironment["OFFERLANE_SPLASH"] = "hold"
+            app.launchEnvironment["OFFERLANE_APPEARANCE"] = mode
+            app.launch()
+            XCTAssertTrue(app.descendants(matching: .any)["splash"].waitForExistence(timeout: 10))
+            RunLoop.current.run(until: Date().addingTimeInterval(2.5))  // the ring has drawn and the dot settled
+            snap(app, "readme-splash-\(mode)")
+            app.terminate()
+        }
+    }
+
     private func settle() { RunLoop.current.run(until: Date().addingTimeInterval(1.5)) }
 
     private func snap(_ app: XCUIApplication, _ name: String) {
